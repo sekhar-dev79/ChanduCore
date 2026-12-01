@@ -1473,3 +1473,11 @@ html[data-motion='minimal'] *:after {
 }
 
 @media(min-width:1001px){.site-header .main-nav{display:flex}}.sculpture-bay .core-caption{display:none}.sculpture-bay .core-mode{bottom:-5px;font-size:.66rem}.exhibit-cover:active{view-transition-name:catalogue-cover}
+
+.portrait-cover{inset:1% 0 0 38%;mask-image:none}
+.portrait-cover img{object-fit:contain;object-position:center bottom;mask-image:linear-gradient(black 83%,transparent)}
+.cover-title h1:hover{background:none;color:var(--text)}
+.name-engraving{position:absolute;inset:0;pointer-events:none;opacity:0;color:var(--bg);-webkit-text-stroke:1px var(--accent);filter:drop-shadow(2px 0 var(--accent));mask-image:radial-gradient(circle 94px at var(--light-x,50%) var(--light-y,50%),black 55%,transparent 100%);transition:opacity .18s}
+@media(hover:hover) and (pointer:fine){html[data-motion=full] .cover-title h1:hover .name-engraving{opacity:1}}
+.cover-title h1:focus-visible{outline:2px solid var(--accent);outline-offset:6px}.cover-title h1:focus-visible .name-engraving{opacity:1}
+@media(max-width:740px){.portrait-cover{inset:0 -6% auto 15%;height:72%}.portrait-cover img{object-position:center top}}

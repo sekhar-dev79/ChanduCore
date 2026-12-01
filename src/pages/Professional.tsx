@@ -70,7 +70,7 @@ function Education() {
 const manifesto = ['I engineer experiences.', 'I build products.', 'I explore what’s next.']
 
 function About() {
-  const portrait = import.meta.env.VITE_PORTRAIT_URL || '/portraits/vertical.webp'
+  const portrait = import.meta.env.VITE_PORTRAIT_URL || '/portraits/cutout-900.webp'
   return (
     <>
       <div className="pro-manifesto">

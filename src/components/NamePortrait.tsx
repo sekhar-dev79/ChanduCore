@@ -22,16 +22,14 @@ export default function NamePortrait() {
       }}
     >
       <motion.picture style={{ x: px, y: py }} className="portrait-cover">
-        <source media="(max-width:600px)" srcSet="/portraits/vertical.webp" />
-        <source media="(max-width:1000px)" srcSet="/portraits/square.webp" />
-        <img src="/portraits/landscape.webp" alt="Chandra Sekhar Pinninti" fetchPriority="high" />
+        <img src="/portraits/cutout-900.webp" srcSet="/portraits/cutout-520.webp 520w, /portraits/cutout-900.webp 900w" sizes="(max-width: 740px) 85vw, 49vw" alt="Chandra Sekhar Pinninti" fetchPriority="high"/>
       </motion.picture>
       <div className="cover-title">
         <p className="chapter-no">
           <b className="tiny-square" />
           MERN Stack Developer / Portfolio
         </p>
-        <h1
+        <h1 tabIndex={0}
           aria-label="Chandra Sekhar Pinninti"
           onPointerMove={(e) => {
             if (minimal || reduced || e.pointerType === 'touch') return
@@ -45,6 +43,7 @@ export default function NamePortrait() {
               <span className="hero-word">{word}</span>
             </span>
           ))}
+          <span className="name-engraving" aria-hidden="true">{['Chandra','Sekhar','Pinninti.'].map(word=><span className="name-line" key={word}>{word}</span>)}</span>
         </h1>
         <p className="cover-statement">Engineering the digital.</p>
       </div>

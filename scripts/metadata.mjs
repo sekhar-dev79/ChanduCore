@@ -38,7 +38,7 @@ try {
     ]
     if (path === '/')
       tags.push(
-        '<link rel="preload" as="image" href="/portraits/landscape.webp" media="(min-width:1001px)">',
+        '<link rel="preload" as="image" href="/portraits/cutout-900.webp" media="(min-width:1001px)">',
       )
     if (!m.known) tags.push('<meta name="robots" content="noindex">')
     const html = source
