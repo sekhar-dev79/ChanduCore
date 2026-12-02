@@ -20,12 +20,12 @@ export const brands = [
   },
   {
     slug: 'chanducore-ai-science',
-    name: 'ChanduCore AI and Science',
+    name: 'AI and Science',
     category: 'Science & technology',
     symbol: '✳',
     description:
       'Scientific ideas, artificial intelligence and emerging technology explored through digital videos.',
-    handle: '@chanducore_',
+    handle: 'AI and Science on Instagram',
     url: 'https://www.instagram.com/chanducore_/',
   },
   {

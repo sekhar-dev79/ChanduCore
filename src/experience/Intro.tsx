@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { markPath } from '../components/Brand'
 export default function Intro() {
   const [open, setOpen] = useState(
     () =>
@@ -22,11 +21,8 @@ export default function Intro() {
   return (
     <div className="opening">
       <div>
-        <svg viewBox="0 0 42 46" aria-hidden="true">
-          <path d={markPath} />
-        </svg>
-        <span aria-label="ChanduCore">
-          {'CHANDUCORE'.split('').map((l, i) => (
+        <span aria-label="itschandu.dev">
+          {'itschandu.dev'.split('').map((l, i) => (
             <i key={i} style={{ animationDelay: i * 18 + 'ms' }} aria-hidden="true">
               {l}
             </i>

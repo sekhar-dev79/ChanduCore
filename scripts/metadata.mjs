@@ -4,7 +4,7 @@ import { createServer, loadEnv } from 'vite'
 const origin = new URL(
   process.env.VITE_SITE_ORIGIN ||
     loadEnv('production', process.cwd()).VITE_SITE_ORIGIN ||
-    'https://chanducore.com',
+    'https://itschandu.dev',
 ).origin
 const compiler = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
 try {

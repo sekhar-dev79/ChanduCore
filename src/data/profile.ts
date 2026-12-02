@@ -18,7 +18,7 @@ export const introduction = [
   'My published projects include DesiCalc, TypingHorse and Dharmo Rakshati, together with a collection of native desktop developer utilities.',
   'I actively explore artificial intelligence, large language models, software architecture and emerging technologies.',
   'Beyond engineering, I create educational, scientific and motivational digital content.',
-  'ChanduCore is my personal digital ecosystem, bringing together software engineering, independent products, innovation, education and creativity.',
+  'itschandu.dev is my personal digital ecosystem, bringing together software engineering, independent products, innovation, education and creativity.',
 ]
 
 export const employment: {

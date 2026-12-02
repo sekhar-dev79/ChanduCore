@@ -255,7 +255,7 @@ export default function Tools({ tool, close, theme, changeTheme }: Props) {
                   className="palette-preview"
                   style={{ background: t.colors[0], color: t.colors[1] }}
                 >
-                  <b aria-hidden="true">Cc.</b>
+                  <b aria-hidden="true">Aa</b>
                   <i style={{ color: t.colors[2] }} />
                 </span>
                 <span>{t.name}</span>

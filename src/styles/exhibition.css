@@ -183,15 +183,6 @@
   align-items: center;
   gap: 14px;
 }
-.opening svg {
-  width: 54px;
-  height: 60px;
-  stroke: var(--accent);
-  fill: none;
-  stroke-width: 1.5;
-  stroke-dasharray: 200;
-  animation: draw-monogram 0.48s both;
-}
 .opening i {
   display: inline-block;
   font: 800 clamp(1.8rem, 5vw, 4rem) var(--heading);
@@ -220,11 +211,6 @@
   from {
     transform: translateY(85%) rotate(8deg);
     opacity: 0;
-  }
-}
-@keyframes draw-monogram {
-  from {
-    stroke-dashoffset: 200;
   }
 }
 .exhibition-home {

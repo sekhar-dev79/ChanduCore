@@ -29,7 +29,7 @@ test('public routes open directly with unique metadata and no runtime exceptions
   for (const url of urls) {
     const r = await page.goto(url)
     expect(r?.status()).toBe(200)
-    expect(await r?.text()).toContain('https://chanducore.com' + url + '"')
+    expect(await r?.text()).toContain('https://itschandu.dev' + url + '"')
     await expect(page.locator('main h1')).toBeVisible()
     await expect(page.locator('main')).not.toContainText('This view couldn’t load')
   }

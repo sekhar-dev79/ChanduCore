@@ -5,7 +5,7 @@ import { profile } from './profile'
 type Meta = { title: string; description: string; software?: string; platform?: string }
 export const routesMeta: Record<string, Meta> = {
   '/': {
-    title: 'Chandra Sekhar Pinninti | Software Engineer & Full Stack Developer | ChanduCore',
+    title: 'Chandra Sekhar Pinninti | Software Engineer & Full Stack Developer | itschandu.dev',
     description:
       'Portfolio of Chandra Sekhar Pinninti, a software engineer specializing in full stack web applications, Qt/C++ desktop software, Android applications, AI exploration and digital products.',
   },
@@ -43,7 +43,7 @@ export const routesMeta: Record<string, Meta> = {
   },
   '/insights': {
     title: 'Insights',
-    description: 'Technical writing and engineering notes from ChanduCore.',
+    description: 'Technical writing and engineering notes from itschandu.dev.',
   },
   '/resume': {
     title: 'Résumé Center',
@@ -75,15 +75,15 @@ export function metadata(path: string, origin: string) {
   const route = path.replace(/\/$/, '') || '/'
   const page = routesMeta[route] ?? {
     title: 'Page not found',
-    description: 'This page could not be found in ChanduCore.',
+    description: 'This page could not be found in itschandu.dev.',
   }
   const canonical = new URL(route, origin).href,
-    title = route === '/' ? page.title : page.title + ' | ChanduCore'
+    title = route === '/' ? page.title : page.title + ' | itschandu.dev'
   const graph: Record<string, unknown>[] = [
     {
       '@type': 'WebSite',
       '@id': new URL('/#website', origin).href,
-      name: 'ChanduCore',
+      name: 'itschandu.dev',
       url: origin,
     },
   ]

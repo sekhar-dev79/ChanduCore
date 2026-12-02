@@ -94,7 +94,7 @@ function capture(chapter) {
   }
   const rules = [...styles].map(([v, k]) => '.' + k + '{fill:' + v + ';stroke:' + v + '}').join('')
   const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 436" stroke-linejoin="round" stroke-width=".26"><title>ChanduCore — interlocking machined C monogram</title><defs><style>' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 436" stroke-linejoin="round" stroke-width=".26"><title>Orbital rings around a faceted crystal</title><defs><style>' +
     rules +
     '</style>' +
     [...gradients.values()].join('') +

@@ -17,7 +17,7 @@ const tint: Record<ArtTheme, number> = {
 const chapters: Record<Chapter, { caption: string; description: string }> = {
   hero: {
     caption: 'Assembled form',
-    description: 'Interlocking machined C forms around an illuminated nucleus',
+    description: 'Orbital rings around an illuminated crystal',
   },
   skills: {
     caption: 'Exploded assembly',
@@ -25,15 +25,15 @@ const chapters: Record<Chapter, { caption: string; description: string }> = {
   },
   projects: {
     caption: 'Display frames',
-    description: 'Interlocking C forms arranged as offset frames',
+    description: 'Orbital rings arranged as offset frames',
   },
   products: {
     caption: 'Device study',
     description: 'Two elongated C forms arranged as a pair of device frames',
   },
   contact: {
-    caption: 'Core monogram',
-    description: 'The two components aligned into the ChanduCore monogram',
+    caption: 'Orbital assembly',
+    description: 'The two components aligned into the ChanduOrbital assembly',
   },
 }
 class SceneBoundary extends Component<
@@ -198,13 +198,6 @@ export default function CoreStage({
       </div>
       <div className="core-sculpture">
         <picture>
-          {chapter === 'hero' && (
-            <source
-              type="image/webp"
-              srcSet="/assets/digital-core-520.webp 520w, /assets/digital-core-1040.webp 1040w"
-              sizes="(max-width:740px) 90vw, 45vw"
-            />
-          )}
           <img
             src={
               chapter === 'hero' ? '/assets/digital-core.svg' : '/assets/core-' + chapter + '.svg'
@@ -235,7 +228,7 @@ export default function CoreStage({
         )}
       </div>
       <figcaption className="core-caption">
-        <span className="core-cross" aria-hidden="true" /> CC / {chapters[chapter].caption}
+        <span className="core-cross" aria-hidden="true" /> {chapters[chapter].caption}
       </figcaption>
       {controls && !staticOnly && (
         <button

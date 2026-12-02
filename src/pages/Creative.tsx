@@ -11,7 +11,7 @@ export function NotFound() {
     <div className="wrap page empty">
       <span className="eyebrow">404</span>
       <h1>Page not found.</h1>
-      <p>This address doesn’t match a published page in ChanduCore.</p>
+      <p>This address doesn’t match a published page in itschandu.dev.</p>
       <Link className="btn primary" to="/">
         Return home
       </Link>

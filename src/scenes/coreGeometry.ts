@@ -85,6 +85,7 @@ function machineRing(
       })
     })
   }
+  if (end - start === 360) return
   // Strip the exposed end caps radially to preserve the polished bevels.
   for (const angle of [start * tau, end * tau]) {
     const points = bands.map((b) => point(angle, b))
@@ -111,21 +112,21 @@ export function buildCore(): Face[] {
     [1.493, 0.218, 'chrome'],
     [1.416, 0.294, 'edge'],
     [1.385, 0.309, part === 0 ? 'chrome' : 'ceramic'],
-    [0.9, 0.309, 'edge'],
-    [0.86, 0.296, 'chrome'],
-    [0.794, 0.229, 'graphite'],
-    [0.794, -0.205, 'edge'],
-    [0.871, -0.29, 'graphite'],
+    [1.16, 0.309, 'edge'],
+    [1.12, 0.296, 'chrome'],
+    [1.07, 0.229, 'graphite'],
+    [1.07, -0.205, 'edge'],
+    [1.12, -0.29, 'graphite'],
   ]
-  machineRing(faces, 0, 40, 318, shape(0), 76)
-  machineRing(faces, 1, 40, 318, shape(1), 76)
-  // Each inset travels along a physical sidewall, following the C without bridging its opening.
+  machineRing(faces, 0, 0, 360, shape(0), 76)
+  machineRing(faces, 1, 0, 360, shape(1), 76)
+  // Each inset follows the outer circumference.
   for (const part of [0, 1]) {
     machineRing(
       faces,
       part,
-      43,
-      315,
+      0,
+      360,
       [
         [1.497, 0.155, part === 1 ? 'signal' : 'edge'],
         [1.497, 0.165, 'graphite'],

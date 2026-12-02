@@ -235,7 +235,7 @@ export default function ExhibitionHome() {
         <div className="contact-model" data-dock="contact" />
         <div className="hero-register">
           <span>08 / Contact</span>
-          <span>ChanduCore</span>
+          <span>itschandu.dev</span>
         </div>
         <Link to="/contact">
           <h2>

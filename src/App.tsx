@@ -62,7 +62,7 @@ function RouteEffects() {
       canonical,
       structured,
       known,
-    } = metadata(loc.pathname, import.meta.env.VITE_SITE_ORIGIN || 'https://chanducore.com')
+    } = metadata(loc.pathname, import.meta.env.VITE_SITE_ORIGIN || 'https://itschandu.dev')
     document.title = title
     let schema = document.querySelector<HTMLScriptElement>('script#schema')
     if (!schema) {
@@ -213,7 +213,7 @@ export default function App() {
           <Suspense
             fallback={
               <div className="wrap page" role="status">
-                <img src="/logos/loading.svg" alt="Loading page" width="44" height="44" />
+                Loading page…
               </div>
             }
           >
