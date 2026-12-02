@@ -32,6 +32,23 @@
   padding: 0;
 }
 
+.developer-name-frame {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: clamp(14px, 2.1vw, 24px);
+}
+
+.name-sparks {
+  width: calc(100% + 32px);
+  height: calc(100% + 36px);
+  position: absolute;
+  inset: -18px -16px;
+  z-index: -1;
+  pointer-events: none;
+}
+
 .developer-name {
   display: flex;
   flex-wrap: wrap;
@@ -39,8 +56,13 @@
   width: max-content;
   max-width: 100%;
   color: var(--text);
-  font: 660 clamp(1.05rem, 1.75vw, 1.65rem) var(--heading);
-  margin: 0 0 21px;
+  font: 730 clamp(1.85rem, 3.25vw, 3.65rem)/1.04 var(--heading);
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+
+.name-word {
+  white-space: nowrap;
 }
 
 .hero-plane .cover-title h1 {
@@ -116,6 +138,7 @@
 }
 
 .developer-grid {
+  inset: -58px -22px;
   background-image:
     radial-gradient(
       ellipse at 56% 40%,
@@ -136,43 +159,23 @@
   display: block;
 }
 
-.developer-visual .portrait-cover {
-  inset: 4% 3% 0;
-  height: auto;
-  align-items: end;
-  justify-content: center;
+.portrait-depth {
+  position: absolute;
+  inset: 0 -4% -10%;
+  transform-origin: 50% 46%;
 }
 
-.developer-visual .portrait-cover::before {
-  display: none;
+.developer-visual .portrait-frame {
+  height: 100%;
 }
 
 .developer-visual .portrait-frame img {
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
   mask-image:
-    linear-gradient(black 67%, rgba(0, 0, 0, 0.81) 83%, transparent 99%),
-    linear-gradient(90deg, transparent, black 15%, black 85%, transparent);
-}
-
-.field-control {
-  position: absolute;
-  z-index: 1;
-  right: 11px;
-  bottom: 11px;
-  min-height: 32px;
-  padding: 5px 9px;
-  border: var(--rule);
-  background: var(--bg);
-  color: var(--text);
-  font: 500 0.69rem var(--mono);
-}
-
-.field-control span {
-  margin-left: 3px;
-  color: var(--muted);
-}
-
-.field-control[aria-pressed='true'] span {
-  color: var(--accent);
+    linear-gradient(black 76%, rgba(0, 0, 0, 0.91) 89%, transparent 100%),
+    linear-gradient(90deg, transparent, black 14%, black 86%, transparent);
 }
 
 .engineering-work {
@@ -288,11 +291,11 @@
     font-size: clamp(3.1rem, 12.8vw, 5.6rem);
   }
   .developer-name {
-    margin-bottom: 14px;
+    font-size: clamp(1.7rem, 6.8vw, 3.1rem);
   }
   .developer-visual {
     min-height: 0;
-    height: clamp(245px, 69vw, 400px);
+    height: clamp(300px, 80vw, 445px);
   }
   .engineering-case,
   .additional-projects {

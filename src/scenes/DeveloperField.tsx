@@ -110,6 +110,7 @@ export default function DeveloperField({ onFailure }: { onFailure: () => void })
     }
 
     const canvas = renderer.domElement
+    const touch = matchMedia('(pointer: coarse)').matches
     const scene = new Scene()
     const camera = new OrthographicCamera(-6, 6, 4, -4, 0.1, 60)
     const board = new Group()
@@ -153,7 +154,7 @@ export default function DeveloperField({ onFailure }: { onFailure: () => void })
       camera.right = camera.top * ratio
       camera.left = -camera.right
       camera.updateProjectionMatrix()
-      const density = Math.min(window.devicePixelRatio, 1.5)
+      const density = Math.min(window.devicePixelRatio, touch ? 1 : 1.5)
       renderer.setPixelRatio(density)
       renderer.setSize(width, height, false)
       light.uniforms.density.value = density
@@ -175,7 +176,18 @@ export default function DeveloperField({ onFailure }: { onFailure: () => void })
     let visible = false
     let elapsed = 0
     let previous = 0
+    let scrollDepth = 0
+    function readScroll() {
+      if (!visible || !field) return
+      const bounds = field.getBoundingClientRect()
+      scrollDepth = MathUtils.clamp(1 - (bounds.top + bounds.height / 2) / window.innerHeight, 0, 1)
+    }
+
     function frame(now: number) {
+      if (touch && previous && now - previous < 31) {
+        animation = requestAnimationFrame(frame)
+        return
+      }
       const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0
       previous = now
       elapsed += delta
@@ -184,7 +196,7 @@ export default function DeveloperField({ onFailure }: { onFailure: () => void })
       const interacting = pointer.x < 20
       board.rotation.x = MathUtils.lerp(
         board.rotation.x,
-        -0.19 + (interacting ? pointer.y * 0.052 : 0),
+        -0.32 + scrollDepth * 0.33 + (interacting ? pointer.y * 0.052 : 0),
         response,
       )
       board.rotation.y = MathUtils.lerp(
@@ -193,6 +205,7 @@ export default function DeveloperField({ onFailure }: { onFailure: () => void })
         response,
       )
       board.rotation.z = -0.14
+      board.position.z = MathUtils.lerp(board.position.z, scrollDepth * 1.2, response)
       light.uniforms.time.value = elapsed
       renderer.render(scene, camera)
       animation = requestAnimationFrame(frame)
@@ -213,6 +226,7 @@ export default function DeveloperField({ onFailure }: { onFailure: () => void })
     theme.observe(document.documentElement, { attributeFilter: ['data-theme'] })
     const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
+      readScroll()
       updatePlayback()
     })
     visibility.observe(container)
@@ -221,6 +235,7 @@ export default function DeveloperField({ onFailure }: { onFailure: () => void })
     applyTheme()
     field.addEventListener('pointermove', follow, { passive: true })
     field.addEventListener('pointerleave', reset)
+    window.addEventListener('scroll', readScroll, { passive: true })
     canvas.addEventListener('webglcontextlost', fail)
     document.addEventListener('visibilitychange', updatePlayback)
     return () => {
@@ -230,6 +245,7 @@ export default function DeveloperField({ onFailure }: { onFailure: () => void })
       visibility.disconnect()
       field.removeEventListener('pointermove', follow)
       field.removeEventListener('pointerleave', reset)
+      window.removeEventListener('scroll', readScroll)
       canvas.removeEventListener('webglcontextlost', fail)
       document.removeEventListener('visibilitychange', updatePlayback)
       lines.dispose()

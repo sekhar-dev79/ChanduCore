@@ -3,7 +3,6 @@ import { lazy, Suspense, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownToLine, ArrowUpRight } from 'lucide-react'
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 import { useGSAP } from '@gsap/react'
 import { useReducedMotion } from 'framer-motion'
@@ -18,7 +17,7 @@ import ProcessStudy from '../components/ProcessStudy'
 const Expertise = lazy(() =>
   import('../components/ExpertiseMap').then((m) => ({ default: m.ExpertiseMap })),
 )
-gsap.registerPlugin(SplitText, ScrollTrigger, useGSAP)
+gsap.registerPlugin(SplitText, useGSAP)
 
 const picks = ['freemeals', 'desicalc', 'typinghorse', 'dharmo-rakshati'].map((s) =>
   products.find((i) => i.slug === s)!,
@@ -31,7 +30,6 @@ export default function ExhibitionHome() {
     () => {
       if (!root.current) return
       let split: SplitText | undefined
-      const mm = gsap.matchMedia()
       if (!minimal && !reduced) {
         split = SplitText.create('.hero-word', {
           type: 'chars',
@@ -49,15 +47,8 @@ export default function ExhibitionHome() {
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         })
-        mm.add('(pointer:fine) and (min-width:850px)', () => {
-          gsap.to('.portrait-frame', {
-            yPercent: 7,
-            scrollTrigger: { trigger: '.folio-hero', scrub: true },
-          })
-        })
       }
       return () => {
-        mm.revert()
         split?.revert()
       }
     },

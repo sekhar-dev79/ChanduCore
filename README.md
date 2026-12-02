@@ -40,7 +40,7 @@ To publish an authored insight, add a Markdown file under `src/content/insights/
 
 The professional PDF is based on the supplied résumé, with its phone number removed. The editable Word download uses native paragraphs and lists. All four online designs share the same professional content. Use the browser print dialog on the résumé page for the selected A4 design.
 
-The hero circuit uses buffer geometry and custom shaders. It follows the theme color, pauses when offscreen or when the tab is hidden, and falls back to a static grid on touch devices, reduced-motion settings, or WebGL failure.
+The hero circuit uses buffer geometry and custom shaders. It follows the theme color, pauses when offscreen or when the tab is hidden, and falls back to a static grid in reduced-motion mode or if WebGL fails. On touch devices, the renderer uses a lower frame rate and resolution. The portrait, backplate, and case study previews move at different speeds as the page scrolls.
 
 ## Optional services
 

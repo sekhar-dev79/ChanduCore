@@ -1013,29 +1013,6 @@ html[data-motion='minimal'] *:after {
   isolation: isolate;
   overflow: hidden;
 }
-.portrait-cover {
-  position: absolute;
-  inset: 0 0 0 38%;
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  container-type: size;
-}
-.portrait-cover::before {
-  content: '';
-  position: absolute;
-  inset: 2% 0 0;
-  background: radial-gradient(ellipse at 53% 43%, var(--hero-panel), transparent 65%);
-  opacity: 0.45;
-  pointer-events: none;
-}
-.portrait-position {
-  width: min(100%, 80.07cqh);
-}
-.portrait-frame {
-  position: relative;
-  isolation: isolate;
-}
 .portrait-frame img {
   display: block;
   width: 100%;
@@ -1156,12 +1133,6 @@ html[data-motion='minimal'] *:after {
   }
   .portrait-edition {
     inset: 0 -18px;
-  }
-  .portrait-cover {
-    inset: 0 -4% auto 25%;
-    height: 61%;
-    align-items: start;
-    justify-content: end;
   }
   .cover-title {
     padding: 18px 18px 0;

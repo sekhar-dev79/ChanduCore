@@ -148,19 +148,19 @@ test('both résumé downloads and all four A4 print designs are usable', async (
     await page.emulateMedia({ media: 'screen' })
   }
 })
-test('reduced motion and saved performance mode retain the developer portfolio', async ({
+test('reduced motion keeps the portrait static and particles start automatically otherwise', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.locator('.field-control')).toBeDisabled()
+  await expect(page.locator('.name-sparks')).toHaveCount(0)
   await expect(page.locator('.developer-field canvas')).toHaveCount(0)
   await expect(page.getByRole('img', { name: 'Chandra Sekhar Pinninti' })).toBeVisible()
   await page.evaluate(() => localStorage.setItem('chanducore.core-mode', 'performance'))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.reload()
-  await expect(page.locator('.field-control')).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.locator('.developer-field canvas')).toHaveCount(0)
+  await expect(page.locator('.name-sparks')).toBeVisible()
+  await expect(page.getByRole('button', { name: /particles/i })).toHaveCount(0)
   await page.goto('/products/desicalc')
   await expect(page.locator('h1')).toHaveText('DesiCalc')
 })

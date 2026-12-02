@@ -1,7 +1,8 @@
-import { motion, useMotionValue, useSpring, useReducedMotion } from 'framer-motion'
+import { useReducedMotion } from 'framer-motion'
 import type { PointerEvent } from 'react'
 import { useExperience } from '../experience/controller'
 import DeveloperVisual from './DeveloperVisual'
+import NameSparks from './NameSparks'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 
@@ -37,10 +38,6 @@ function resetType(event: PointerEvent<HTMLElement>) {
 }
 
 export default function NamePortrait() {
-  const x = useMotionValue(0)
-  const y = useMotionValue(0)
-  const portraitX = useSpring(x, { stiffness: 130, damping: 22 })
-  const portraitY = useSpring(y, { stiffness: 130, damping: 22 })
   const reduced = useReducedMotion()
   const minimal = useExperience((state) => state.minimal)
   const interactive = !minimal && !reduced
@@ -55,33 +52,32 @@ export default function NamePortrait() {
     frame.style.setProperty('--lens-x', horizontal * 100 + '%')
     frame.style.setProperty('--lens-y', vertical * 100 + '%')
     frame.dataset.lens = 'active'
-    x.set((horizontal - 0.5) * 10)
-    y.set((vertical - 0.5) * 8)
   }
 
   function resetPortrait(event: PointerEvent<HTMLDivElement>) {
     delete event.currentTarget.dataset.lens
-    x.set(0)
-    y.set(0)
   }
 
   return (
     <div className="portrait-edition">
       <div className="cover-title">
-        <p
-          className="developer-name"
-          aria-label="Chandra Sekhar Pinninti"
-          onPointerMove={(event) => {
-            if (interactive && event.pointerType !== 'touch') moveType(event)
-          }}
-          onPointerLeave={resetType}
-        >
-          {'Chandra Sekhar Pinninti'.split(' ').map((word) => (
-            <span className="hero-word" key={word}>
-              {word}
-            </span>
-          ))}
-        </p>
+        <div className="developer-name-frame">
+          {interactive && <NameSparks />}
+          <p
+            className="developer-name"
+            onPointerMove={(event) => {
+              if (interactive && event.pointerType !== 'touch') moveType(event)
+            }}
+            onPointerLeave={resetType}
+          >
+            {'Chandra Sekhar Pinninti'.split(' ').map((word, index) => (
+              <span className="name-word" key={word}>
+                <span className="hero-word">{word}</span>
+                {index < 2 ? ' ' : null}
+              </span>
+            ))}
+          </p>
+        </div>
         <h1
           aria-label="Software Developer"
           onPointerMove={(event) => {
@@ -113,33 +109,22 @@ export default function NamePortrait() {
         </div>
       </div>
       <DeveloperVisual>
-        <div className="portrait-cover">
-          <motion.div
-            className="portrait-position"
-            style={{ x: interactive ? portraitX : 0, y: interactive ? portraitY : 0 }}
-          >
-            <div
-              className="portrait-frame"
-              onPointerMove={movePortrait}
-              onPointerLeave={resetPortrait}
-            >
-              <img
-                {...portrait}
-                width="900"
-                height="1125"
-                alt="Chandra Sekhar Pinninti"
-                fetchPriority="high"
-              />
-              {interactive && (
-                <div className="portrait-lens" aria-hidden="true">
-                  <div className="portrait-exposure">
-                    <img {...portrait} width="900" height="1125" alt="" />
-                  </div>
-                  <div className="lens-reticle" />
-                </div>
-              )}
+        <div className="portrait-frame" onPointerMove={movePortrait} onPointerLeave={resetPortrait}>
+          <img
+            {...portrait}
+            width="900"
+            height="1125"
+            alt="Chandra Sekhar Pinninti"
+            fetchPriority="high"
+          />
+          {interactive && (
+            <div className="portrait-lens" aria-hidden="true">
+              <div className="portrait-exposure">
+                <img {...portrait} width="900" height="1125" alt="" />
+              </div>
+              <div className="lens-reticle" />
             </div>
-          </motion.div>
+          )}
         </div>
       </DeveloperVisual>
     </div>
