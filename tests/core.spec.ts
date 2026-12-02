@@ -52,6 +52,14 @@ test('immersive scene renders, changes color with the theme, and recovers from c
     )
     .toBe('#c084fc')
   const portrait = page.locator('.portrait-depth')
+  const grid = page.locator('.developer-grid')
+  const offsetY = (node: Element) => new DOMMatrix(getComputedStyle(node).transform).m42
+  await page.mouse.move(10, 140)
+  await page.evaluate(() => window.scrollTo({ top: 240, behavior: 'instant' }))
+  await expect.poll(() => portrait.evaluate(offsetY)).toBeGreaterThan(50)
+  await expect.poll(() => grid.evaluate(offsetY)).toBeLessThan(-70)
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect.poll(() => portrait.evaluate(offsetY)).toBeLessThan(2)
   const initialTransform = await portrait.evaluate((node) => getComputedStyle(node).transform)
   await page.locator('.developer-visual').hover({ position: { x: 25, y: 24 } })
   await expect

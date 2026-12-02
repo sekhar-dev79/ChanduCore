@@ -7,6 +7,7 @@ import {
   useTransform,
 } from 'framer-motion'
 import { useRef } from 'react'
+import type { MotionStyle } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { useExperience } from '../experience/controller'
 
@@ -18,11 +19,10 @@ export default function TiltSurface({
   className: string
 }) {
   const surface = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: surface, offset: ['start end', 'end start'] })
-  const depth = useSpring(useTransform(scrollYProgress, [0, 0.5, 1], [13, 0, -13]), {
-    stiffness: 150,
-    damping: 31,
-  })
+  const { scrollYProgress } = useScroll({ target: surface, offset: ['start 85%', 'end 15%'] })
+  const progress = useSpring(scrollYProgress, { stiffness: 150, damping: 31 })
+  const near = useTransform(progress, [0, 1], ['40px', '-40px'])
+  const far = useTransform(progress, [0, 1], ['-48px', '48px'])
   const rotateX = useMotionValue(0)
   const rotateY = useMotionValue(0)
   const springX = useSpring(rotateX, { stiffness: 230, damping: 27 })
@@ -48,11 +48,14 @@ export default function TiltSurface({
     >
       <motion.div
         className="tilt-content"
-        style={{
-          rotateX: interactive ? springX : 0,
-          rotateY: interactive ? springY : 0,
-          y: interactive ? depth : 0,
-        }}
+        style={
+          {
+            rotateX: interactive ? springX : 0,
+            rotateY: interactive ? springY : 0,
+            '--art-near': interactive ? near : '0px',
+            '--art-far': interactive ? far : '0px',
+          } as MotionStyle
+        }
       >
         {children}
       </motion.div>

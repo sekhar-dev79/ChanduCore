@@ -131,14 +131,16 @@
 }
 
 .developer-grid,
-.developer-field {
+.developer-field,
+.circuit-depth,
+.portrait-frame-guides {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
 .developer-grid {
-  inset: -58px -22px;
+  inset: -24px -24px -190px;
   background-image:
     radial-gradient(
       ellipse at 56% 40%,
@@ -151,6 +153,22 @@
     auto,
     26px 26px,
     26px 26px;
+}
+
+.circuit-depth {
+  inset: -10px 0 -85px;
+}
+
+.portrait-frame-guides {
+  inset: 13px;
+  z-index: 1;
+  --frame-mark: color-mix(in srgb, var(--accent) 60%, transparent);
+  background:
+    linear-gradient(var(--frame-mark), var(--frame-mark)) left top / 24px 1px,
+    linear-gradient(var(--frame-mark), var(--frame-mark)) left top / 1px 24px,
+    linear-gradient(var(--frame-mark), var(--frame-mark)) right bottom / 24px 1px,
+    linear-gradient(var(--frame-mark), var(--frame-mark)) right bottom / 1px 24px;
+  background-repeat: no-repeat;
 }
 
 .developer-field canvas {
@@ -211,6 +229,19 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
+}
+
+.tilt-content .cc-art-lines {
+  translate: 0 var(--art-far, 0px);
+}
+
+.tilt-content .cc-diagram,
+.tilt-content .cc-photo-front {
+  translate: 0 clamp(-5cqw, var(--art-near, 0px), 5cqw);
+}
+
+.tilt-content .cc-photo-rear {
+  translate: 0 clamp(-4cqw, var(--art-far, 0px), 4cqw);
 }
 
 .case-media .cc-product-art {
