@@ -1,6 +1,9 @@
 import { motion, useMotionValue, useSpring, useReducedMotion } from 'framer-motion'
 import type { PointerEvent } from 'react'
 import { useExperience } from '../experience/controller'
+import DeveloperVisual from './DeveloperVisual'
+import { Link } from 'react-router-dom'
+import { ArrowDown, ArrowUpRight } from 'lucide-react'
 
 const portrait = {
   src: '/portraits/cutout-900.webp',
@@ -8,7 +11,7 @@ const portrait = {
   sizes: '(max-width: 740px) 85vw, 49vw',
 }
 
-function moveType(event: PointerEvent<HTMLHeadingElement>) {
+function moveType(event: PointerEvent<HTMLElement>) {
   const glyphs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.name-glyph'))
   const positions = glyphs.map((glyph) => {
     const bounds = glyph.getBoundingClientRect()
@@ -26,7 +29,7 @@ function moveType(event: PointerEvent<HTMLHeadingElement>) {
   })
 }
 
-function resetType(event: PointerEvent<HTMLHeadingElement>) {
+function resetType(event: PointerEvent<HTMLElement>) {
   for (const glyph of event.currentTarget.querySelectorAll<HTMLElement>('.name-glyph')) {
     glyph.style.removeProperty('--glyph-energy')
     glyph.style.removeProperty('--glyph-direction')
@@ -64,55 +67,81 @@ export default function NamePortrait() {
 
   return (
     <div className="portrait-edition">
-      <div className="portrait-cover">
-        <motion.div
-          className="portrait-position"
-          style={{ x: interactive ? portraitX : 0, y: interactive ? portraitY : 0 }}
-        >
-          <div
-            className="portrait-frame"
-            onPointerMove={movePortrait}
-            onPointerLeave={resetPortrait}
-          >
-            <img
-              {...portrait}
-              width="900"
-              height="1125"
-              alt="Chandra Sekhar Pinninti"
-              fetchPriority="high"
-            />
-            {interactive && (
-              <div className="portrait-lens" aria-hidden="true">
-                <div className="portrait-exposure">
-                  <img {...portrait} width="900" height="1125" alt="" />
-                </div>
-                <div className="lens-reticle" />
-              </div>
-            )}
-          </div>
-        </motion.div>
-      </div>
       <div className="cover-title">
-        <p className="chapter-no">
-          <b className="tiny-square" />
-          MERN Stack Developer
-        </p>
-        <h1
-          tabIndex={0}
+        <p
+          className="developer-name"
           aria-label="Chandra Sekhar Pinninti"
           onPointerMove={(event) => {
             if (interactive && event.pointerType !== 'touch') moveType(event)
           }}
           onPointerLeave={resetType}
         >
-          {['Chandra', 'Sekhar', 'Pinninti.'].map((word, index) => (
+          {'Chandra Sekhar Pinninti'.split(' ').map((word) => (
+            <span className="hero-word" key={word}>
+              {word}
+            </span>
+          ))}
+        </p>
+        <h1
+          aria-label="Software Developer"
+          onPointerMove={(event) => {
+            if (interactive && event.pointerType !== 'touch') moveType(event)
+          }}
+          onPointerLeave={resetType}
+        >
+          {['Software', 'Developer'].map((word, index) => (
             <span className={'name-line name-line-' + index} key={word}>
               <span className="hero-word">{word}</span>
             </span>
           ))}
         </h1>
-        <p className="cover-statement">Engineering the digital.</p>
+        <p className="cover-statement">
+          I build full-stack web applications, native desktop tools, and mobile products.
+        </p>
+        <ul className="developer-stack" aria-label="Core technologies">
+          {['React', 'TypeScript', 'Node.js', 'Qt/C++'].map((technology) => (
+            <li key={technology}>{technology}</li>
+          ))}
+        </ul>
+        <div className="developer-actions">
+          <a className="solid-action" href="#selected-work">
+            Explore selected work <ArrowDown size={16} />
+          </a>
+          <Link className="bare-action" to="/resume">
+            Résumé <ArrowUpRight size={15} />
+          </Link>
+        </div>
       </div>
+      <DeveloperVisual>
+        <div className="portrait-cover">
+          <motion.div
+            className="portrait-position"
+            style={{ x: interactive ? portraitX : 0, y: interactive ? portraitY : 0 }}
+          >
+            <div
+              className="portrait-frame"
+              onPointerMove={movePortrait}
+              onPointerLeave={resetPortrait}
+            >
+              <img
+                {...portrait}
+                width="900"
+                height="1125"
+                alt="Chandra Sekhar Pinninti"
+                fetchPriority="high"
+              />
+              {interactive && (
+                <div className="portrait-lens" aria-hidden="true">
+                  <div className="portrait-exposure">
+                    <img {...portrait} width="900" height="1125" alt="" />
+                  </div>
+                  <div className="lens-reticle" />
+                </div>
+              )}
+            </div>
+          </motion.div>
+        </div>
+      </DeveloperVisual>
     </div>
   )
 }

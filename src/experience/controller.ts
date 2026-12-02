@@ -1,11 +1,8 @@
 import { create } from 'zustand'
-export type Chapter = 'hero' | 'skills' | 'projects' | 'products' | 'contact'
 type State = {
-  chapter: Chapter
   smooth: boolean
   cursor: boolean
   minimal: boolean
-  setChapter: (c: Chapter) => void
   toggle: (key: 'smooth' | 'cursor' | 'minimal') => void
 }
 function pref(key: string, fallback: boolean) {
@@ -17,13 +14,9 @@ function pref(key: string, fallback: boolean) {
   }
 }
 export const useExperience = create<State>((set, get) => ({
-  chapter: 'hero',
   smooth: pref('smooth', false),
   cursor: pref('cursor', false),
   minimal: pref('minimal', false),
-  setChapter: (chapter) => {
-    if (get().chapter !== chapter) set({ chapter })
-  },
   toggle: (key) => {
     const value = !get()[key]
     try {

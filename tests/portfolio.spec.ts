@@ -60,11 +60,13 @@ test('responsive layout fits requested viewport widths and mobile drawer navigat
     .click()
   await expect(page.locator('h1')).toHaveText('Work archive.')
 })
-test('theme selection persists, supports system preference and recolors the sculpture', async ({
+test('theme selection persists, supports system preference and recolors the static grid', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
   await page.goto('/')
+  const grid = page.locator('.developer-grid')
+  const originalGrid = await grid.evaluate((element) => getComputedStyle(element).backgroundImage)
   await page.getByRole('button', { name: 'Choose theme' }).click()
   for (const theme of themes) {
     await page.getByRole('button', { name: theme.name }).click()
@@ -74,8 +76,8 @@ test('theme selection persists, supports system preference and recolors the scul
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'matrix')
   await expect
-    .poll(() => page.locator('.core-stage').evaluate((el) => el.getAttribute('style')))
-    .not.toContain('0deg;')
+    .poll(() => grid.evaluate((element) => getComputedStyle(element).backgroundImage))
+    .not.toBe(originalGrid)
   await page.getByRole('button', { name: 'Choose theme' }).click()
   await page.getByRole('button', { name: 'System preference' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'editorial')
@@ -146,19 +148,19 @@ test('both résumé downloads and all four A4 print designs are usable', async (
     await page.emulateMedia({ media: 'screen' })
   }
 })
-test('reduced motion and saved performance mode keep all orbital navigation available', async ({
+test('reduced motion and saved performance mode retain the developer portfolio', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.locator('.core-mode')).toBeDisabled()
-  await expect(page.locator('.core-stage canvas')).toHaveCount(0)
-  await expect(page.locator('.portrait-cover img')).toBeVisible()
+  await expect(page.locator('.field-control')).toBeDisabled()
+  await expect(page.locator('.developer-field canvas')).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'Chandra Sekhar Pinninti' })).toBeVisible()
   await page.evaluate(() => localStorage.setItem('chanducore.core-mode', 'performance'))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.reload()
-  await expect(page.locator('.core-mode')).toHaveText('Performance mode')
-  await expect(page.locator('.core-stage canvas')).toHaveCount(0)
+  await expect(page.locator('.field-control')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.developer-field canvas')).toHaveCount(0)
   await page.goto('/products/desicalc')
   await expect(page.locator('h1')).toHaveText('DesiCalc')
 })

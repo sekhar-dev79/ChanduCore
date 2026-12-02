@@ -4,7 +4,7 @@ test.use({
     args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 })
-test('immersive scene renders, changes material with the theme, and recovers from context loss', async ({
+test('immersive scene renders, changes color with the theme, and recovers from context loss', async ({
   page,
 }) => {
   const errors: string[] = []
@@ -14,31 +14,54 @@ test('immersive scene renders, changes material with the theme, and recovers fro
     Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 })
   })
   await page.goto('/')
-  await expect(page.locator('.core-webgl--ready')).toBeVisible({ timeout: 30000 })
+  const title = page.getByRole('heading', { level: 1, name: 'Software Developer' })
+  await expect(title.locator('.name-glyph')).toHaveCount(17)
+  await expect
+    .poll(() =>
+      title
+        .locator('.name-line')
+        .first()
+        .evaluate((line) => {
+          const letters = Array.from(line.querySelectorAll('.name-glyph'))
+          const positions = letters.map((letter) => letter.getBoundingClientRect().top)
+          return Math.round(Math.max(...positions) - Math.min(...positions))
+        }),
+    )
+    .toBeLessThan(2)
+  await expect
+    .poll(() =>
+      page.locator('.engineering-case').evaluateAll((cases) => {
+        const boxes = cases.map((item) => item.getBoundingClientRect())
+        return boxes.length >= 2 && boxes.slice(1).every((box, i) => box.top >= boxes[i].bottom)
+      }),
+    )
+    .toBe(true)
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth)).toBe(
+    'none',
+  )
+  await expect(page.locator('.developer-field canvas')).toBeVisible({ timeout: 30000 })
   await page.getByRole('button', { name: 'Choose theme' }).click()
   await page.getByRole('button', { name: 'Nebula' }).click()
   await page.keyboard.press('Escape')
   await expect
     .poll(() =>
       page
-        .locator('.core-stage')
-        .evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue('--core-hue'))),
+        .locator('.developer-field')
+        .evaluate((el) => (el as HTMLElement).style.getPropertyValue('--field-color')),
     )
-    .toBeGreaterThan(20)
-  await page.locator('.core-mode').click()
-  await expect(page.locator('.core-stage canvas')).toHaveCount(0)
-  await page.locator('.core-mode').click()
-  await expect(page.locator('.core-webgl--ready')).toBeVisible()
-  await page.locator('.core-stage canvas').evaluate((canvas) => {
+    .toBe('#c084fc')
+  await page.locator('.field-control').click()
+  await expect(page.locator('.developer-field canvas')).toHaveCount(0)
+  await page.locator('.field-control').click()
+  await expect(page.locator('.developer-field canvas')).toBeVisible()
+  await page.locator('.developer-field canvas').evaluate((canvas) => {
     ;(canvas as HTMLCanvasElement)
       .getContext('webgl2')
       ?.getExtension('WEBGL_lose_context')
       ?.loseContext()
   })
-  await expect(page.locator('.core-mode')).toBeDisabled()
-  await expect(page.locator('.core-portrait')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
-    'Chandra Sekhar Pinninti',
-  )
+  await expect(page.locator('.field-control')).toBeDisabled()
+  await expect(page.locator('.developer-grid')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Software Developer')
   expect(errors).toEqual([])
 })

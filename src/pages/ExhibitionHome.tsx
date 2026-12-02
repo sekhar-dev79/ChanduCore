@@ -1,14 +1,14 @@
 import NamePortrait from '../components/NamePortrait'
 import { lazy, Suspense, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowDownToLine, ArrowUpRight } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpRight } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 import { useGSAP } from '@gsap/react'
 import { useReducedMotion } from 'framer-motion'
-import { useExperience, type Chapter } from '../experience/controller'
-import SharedSculpture from '../experience/SharedSculpture'
+import { useExperience } from '../experience/controller'
+import TiltSurface from '../components/TiltSurface'
 import { profile, experienceYears, employment, formatMonth } from '../data/profile'
 import { brands } from '../data/site'
 import { products } from '../data/catalogue'
@@ -30,18 +30,6 @@ export default function ExhibitionHome() {
   useGSAP(
     () => {
       if (!root.current) return
-      const sections = root.current.querySelectorAll<HTMLElement>('[data-chapter]')
-      const observer = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries)
-            if (e.isIntersecting)
-              useExperience
-                .getState()
-                .setChapter((e.target as HTMLElement).dataset.chapter as Chapter)
-        },
-        { rootMargin: '-15% 0px -45%' },
-      )
-      sections.forEach((s) => observer.observe(s))
       let split: SplitText | undefined
       const mm = gsap.matchMedia()
       if (!minimal && !reduced) {
@@ -62,15 +50,6 @@ export default function ExhibitionHome() {
           clearProps: 'transform,opacity',
         })
         mm.add('(pointer:fine) and (min-width:850px)', () => {
-          gsap.to('.sculpture-bay', {
-            yPercent: 9,
-            scrollTrigger: {
-              trigger: '.folio-hero',
-              start: 'top top',
-              end: 'bottom top',
-              scrub: true,
-            },
-          })
           gsap.to('.portrait-frame', {
             yPercent: 7,
             scrollTrigger: { trigger: '.folio-hero', scrub: true },
@@ -78,8 +57,6 @@ export default function ExhibitionHome() {
         })
       }
       return () => {
-        useExperience.getState().setChapter('hero')
-        observer.disconnect()
         mm.revert()
         split?.revert()
       }
@@ -88,60 +65,25 @@ export default function ExhibitionHome() {
   )
   return (
     <div className="exhibition-home" ref={root}>
-      <section className="folio-hero" data-chapter="hero">
+      <section className="folio-hero">
         <div className="hero-register">
           <span>
             <b className="tiny-square" />
-            Independent portfolio
+            Software engineering portfolio
           </span>
-          <span>
-            Hyderabad, IN <i /> 17.39° N, 78.49° E
-          </span>
+          <span>Hyderabad, India</span>
         </div>
         <div className="hero-plane">
-          <div className="sculpture-bay">
-            <div className="bay-guides" aria-hidden="true" />
-            <div className="hero-dock" data-dock="hero" />
-          </div>
           <NamePortrait />
-          <div className="hero-credential">
-            <span className="crosshair" aria-hidden="true">
-              ✳
-            </span>
-            <div>
-              <strong>MERN Stack Developer</strong>
-              <p>Full stack engineering · Qt/C++ · React Native</p>
-            </div>
-          </div>
-          <div className="hero-callouts">
-            <a className="solid-action" href="#selected-work">
-              Selected work <ArrowDown size={16} />
-            </a>
-            <Link className="bare-action" to="/resume">
-              Résumé <ArrowUpRight size={15} />
-            </Link>
-          </div>
-        </div>
-        <div className="hero-register hero-register-end">
-          <a href="#manifesto">
-            Scroll to explore <ArrowDown size={14} />
-          </a>
-          <span>
-            Beyond the screen <b className="tiny-square" />
-          </span>
         </div>
       </section>
       <section id="manifesto" className="folio-chapter manifesto">
-        <div className="chapter-tag">01 / Manifesto</div>
+        <div className="chapter-tag">Engineering practice</div>
         <div>
-          <h2>
-            I engineer experiences.
-            <br />
-            <i>I build products.</i>
-          </h2>
+          <h2>From interface to infrastructure.</h2>
           <p>
-            I’m {profile.name}, a MERN Stack Developer and Software Engineer in Hyderabad. I build
-            production web applications, native desktop tools and mobile products.
+            I’m {profile.name}, a MERN Stack Developer and Software Engineer in Hyderabad. I work
+            across frontend, backend, and platform-specific software.
           </p>
           <Link to="/about" className="bare-action">
             About my work <ArrowUpRight size={16} />
@@ -149,9 +91,8 @@ export default function ExhibitionHome() {
         </div>
       </section>
       <WorkExhibition />
-      <section className="folio-chapter showfloor" id="showroom" data-chapter="products">
-        <div className="chapter-tag">03 / Independent products</div>
-        <div className="chapter-model" data-dock="products" />
+      <section className="folio-chapter showfloor" id="showroom">
+        <div className="chapter-tag">Independent products</div>
         <div className="folio-title">
           <h2>Digital showroom.</h2>
           <Link className="bare-action" to="/products">
@@ -159,18 +100,16 @@ export default function ExhibitionHome() {
           </Link>
         </div>
         <div className="showfloor-grid">
-          {picks.map((p, i) => (
+          {picks.map((p) => (
             <Link viewTransition to={'/products/' + p.slug} key={p.slug}>
-              <div>
+              <TiltSurface className="showfloor-media">
                 {p.coverImage ? (
                   <img src={p.coverImage} alt={p.name + ' interface'} loading="lazy" />
                 ) : (
                   <ProductArt slug={p.slug} />
                 )}
-              </div>
-              <small>
-                0{i + 1} / {p.platform}
-              </small>
+              </TiltSurface>
+              <small>{p.platform}</small>
               <h3>
                 {p.name} <ArrowUpRight size={22} />
               </h3>
@@ -178,9 +117,8 @@ export default function ExhibitionHome() {
           ))}
         </div>
       </section>
-      <section className="folio-chapter expert" data-chapter="skills">
-        <div className="chapter-tag">04 / Expertise</div>
-        <div className="chapter-model" data-dock="skills" />
+      <section className="folio-chapter expert">
+        <div className="chapter-tag">Expertise</div>
         <div className="folio-title">
           <h2>Technology universe.</h2>
           <Link className="bare-action" to="/skills">
@@ -193,7 +131,7 @@ export default function ExhibitionHome() {
       </section>
       <ProcessStudy />
       <section className="folio-chapter practice">
-        <div className="chapter-tag">06 / Professional experience</div>
+        <div className="chapter-tag">Professional experience</div>
         <div className="folio-title">
           <h2>{employment.company}.</h2>
           <Link to="/experience" className="bare-action">
@@ -216,7 +154,7 @@ export default function ExhibitionHome() {
         </div>
       </section>
       <section className="folio-chapter afterhours">
-        <div className="chapter-tag">07 / Beyond code</div>
+        <div className="chapter-tag">Beyond code</div>
         <div className="folio-title">
           <h2>Other frequencies.</h2>
           <Link className="bare-action" to="/studio">
@@ -238,10 +176,9 @@ export default function ExhibitionHome() {
           ))}
         </div>
       </section>
-      <section className="folio-contact" data-chapter="contact">
-        <div className="contact-model" data-dock="contact" />
+      <section className="folio-contact">
         <div className="hero-register">
-          <span>08 / Contact</span>
+          <span>Contact</span>
           <span>itschandu.dev</span>
         </div>
         <Link to="/contact">
@@ -259,7 +196,6 @@ export default function ExhibitionHome() {
           </a>
         </div>
       </section>
-      <SharedSculpture />
     </div>
   )
 }

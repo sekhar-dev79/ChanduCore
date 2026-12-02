@@ -13,6 +13,7 @@ import Home from './pages/ExhibitionHome'
 import Atmosphere from './experience/Atmosphere'
 import Intro from './experience/Intro'
 import './styles/exhibition.css'
+import './styles/developer-home.css'
 import type { Tool } from './components/Tools'
 const Tools = lazy(() => import('./components/Tools'))
 const Professional = lazy(() =>

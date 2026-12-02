@@ -1,6 +1,6 @@
 # itschandu.dev
 
-Chandra Sekhar Pinninti’s software engineering portfolio. The static React, TypeScript and Vite application includes a custom Three.js sculpture, six persistent visual themes, product and engineering catalogues, an AI Lab, Creator Studio, Insights and a professional résumé center.
+Chandra Sekhar Pinninti’s software engineering portfolio. The static React, TypeScript and Vite application includes a custom Three.js particle scene, six persistent visual themes, product and engineering catalogues, an AI Lab, Creator Studio, Insights and a professional résumé center.
 
 ## Run locally
 
@@ -32,19 +32,15 @@ The build writes the deployable site to `dist/`. Public routes receive individua
 | Theme names and swatches | `src/themes.ts` |
 | Theme colors, typography and responsive layouts | `src/styles/base.css` |
 | Technical résumé assets | `public/resume/` |
-| Live sculpture and shared geometric model | `src/scenes/` |
+| Three.js particle circuit | `src/scenes/` |
 
-Keep public inventories limited to cleared material. Set an employment end month in the profile to stop the experience counter. Add supplied screenshots to a catalogue entry’s `gallery` with descriptive alt text. Public product captures illustrate the independent work. The professional admin case study uses a generalized architecture diagram. Official Instagram links open the creator profiles. The homepage combines three supplied portrait crops, a pointer-responsive name treatment, and a chapter-linked orbital sculpture. The work exhibition uses GSAP and switches to vertical reading on mobile and in static mode. FreeMeals is included in the work archive, showroom, online résumé and downloads.
+Keep public inventories limited to cleared material. Set an employment end month in the profile to stop the experience counter. Add supplied screenshots to a catalogue entry’s `gallery` with descriptive alt text. Public product captures illustrate the independent work. The professional admin case study uses a generalized architecture diagram. Official Instagram links open the creator profiles. The homepage combines a responsive portrait cutout, a pointer-responsive name treatment, and a pointer-responsive particle circuit. Selected case studies flow vertically, with Framer Motion tilt on pointer-capable devices. FreeMeals is included in the work archive, showroom, online résumé and downloads.
 
 To publish an authored insight, add a Markdown file under `src/content/insights/`. Surround a JSON metadata object with lines containing three hyphens. Required keys are `slug`, `title`, `description`, `date` (ISO date), and `category`. Set `cover` to an optional local image path. Use level-two headings for table-of-contents links and fenced blocks for code. The article route, reading time, related links, sitemap entry and metadata are generated on rebuild.
 
 The professional PDF is based on the supplied résumé, with its phone number removed. The editable Word download uses native paragraphs and lists. All four online designs share the same professional content. Use the browser print dialog on the résumé page for the selected A4 design.
 
-The Three.js scene uses the same geometry as the fallback illustration. On touch devices and narrow screens the image loads first, with immersive mode available from the scene control. After editing the geometry, regenerate its SVG fallback images:
-
-```sh
-node --experimental-strip-types scripts/render-core.mjs
-```
+The hero circuit uses buffer geometry and custom shaders. It follows the theme color, pauses when offscreen or when the tab is hidden, and falls back to a static grid on touch devices, reduced-motion settings, or WebGL failure.
 
 ## Optional services
 
