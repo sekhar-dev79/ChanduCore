@@ -155,6 +155,7 @@ export default function App() {
   }, [])
   return (
     <MotionConfig reducedMotion="user">
+      <svg aria-hidden="true" width="0" height="0" style={{position:'absolute',pointerEvents:'none'}}><defs><filter id="portrait-feather" colorInterpolationFilters="sRGB"><feMorphology in="SourceAlpha" operator="erode" radius="1.4" result="trimmed"/><feGaussianBlur in="trimmed" stdDeviation="2.8" result="edge"/><feComposite in="SourceGraphic" in2="edge" operator="in"/></filter></defs></svg>
       <Atmosphere />
       <Intro />
       <a className="skip" href="#content">

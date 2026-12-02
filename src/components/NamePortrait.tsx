@@ -33,17 +33,20 @@ export default function NamePortrait() {
           aria-label="Chandra Sekhar Pinninti"
           onPointerMove={(e) => {
             if (minimal || reduced || e.pointerType === 'touch') return
-            const box = e.currentTarget.getBoundingClientRect()
-            e.currentTarget.style.setProperty('--light-x', e.clientX - box.left + 'px')
-            e.currentTarget.style.setProperty('--light-y', e.clientY - box.top + 'px')
+            const glyphs=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('.name-glyph'))
+            const weights=glyphs.map(glyph=>{
+              const r=glyph.getBoundingClientRect()
+              return Math.max(0,1-Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)/Math.max(90,r.height*1.4))
+            })
+            glyphs.forEach((glyph,i)=>glyph.style.setProperty('--proximity',weights[i].toFixed(3)))
           }}
+          onPointerLeave={e=>e.currentTarget.querySelectorAll<HTMLElement>('.name-glyph').forEach(g=>g.style.removeProperty('--proximity'))}
         >
           {['Chandra', 'Sekhar', 'Pinninti.'].map((word, i) => (
             <span className={'name-line name-line-' + i} key={word}>
               <span className="hero-word">{word}</span>
             </span>
           ))}
-          <span className="name-engraving" aria-hidden="true">{['Chandra','Sekhar','Pinninti.'].map(word=><span className="name-line" key={word}>{word}</span>)}</span>
         </h1>
         <p className="cover-statement">Engineering the digital.</p>
       </div>

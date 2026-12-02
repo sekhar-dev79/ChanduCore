@@ -1477,7 +1477,23 @@ html[data-motion='minimal'] *:after {
 .portrait-cover{inset:1% 0 0 38%;mask-image:none}
 .portrait-cover img{object-fit:contain;object-position:center bottom;mask-image:linear-gradient(black 83%,transparent)}
 .cover-title h1:hover{background:none;color:var(--text)}
-.name-engraving{position:absolute;inset:0;pointer-events:none;opacity:0;color:var(--bg);-webkit-text-stroke:1px var(--accent);filter:drop-shadow(2px 0 var(--accent));mask-image:radial-gradient(circle 94px at var(--light-x,50%) var(--light-y,50%),black 55%,transparent 100%);transition:opacity .18s}
-@media(hover:hover) and (pointer:fine){html[data-motion=full] .cover-title h1:hover .name-engraving{opacity:1}}
-.cover-title h1:focus-visible{outline:2px solid var(--accent);outline-offset:6px}.cover-title h1:focus-visible .name-engraving{opacity:1}
 @media(max-width:740px){.portrait-cover{inset:0 -6% auto 15%;height:72%}.portrait-cover img{object-position:center top}}
+
+/* Feather the alpha silhouette while keeping interior facial detail sharp. */
+.portrait-cover img,.pro-signature.has-portrait img{filter:url(#portrait-feather);mask-image:linear-gradient(to bottom,#000 57%,rgba(0,0,0,.88) 72%,rgba(0,0,0,.4) 86%,transparent 99%),radial-gradient(ellipse 65% 88% at 50% 28%,black 49%,rgba(0,0,0,.94) 68%,transparent 99%);mask-composite:intersect}
+.cover-title h1:focus-visible{outline:2px solid var(--accent);outline-offset:6px}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ html[data-motion=full] .name-glyph{
+ --proximity:0;translate:0 calc(-.048em * var(--proximity));rotate:calc(-4deg * var(--proximity));
+ color:color-mix(in srgb,currentColor calc(100% - var(--proximity)*96%),var(--bg));
+ -webkit-text-stroke:calc(var(--proximity)*1.3px) var(--accent);
+ text-shadow:calc(var(--proximity)*.026em) calc(var(--proximity)*.025em) 0 color-mix(in srgb,var(--accent) calc(var(--proximity)*80%),transparent);
+ transition:translate .14s ease-out,rotate .14s ease-out,color .14s,text-shadow .14s;
+ }
+ .cover-title h1:focus-visible .name-glyph{--proximity:.65}
+}
+
+/* Keep the side fades attached to the photograph rather than its wider layout slot. */
+.portrait-cover{display:flex;align-items:flex-end;justify-content:center}
+.portrait-cover img{display:block;width:auto;height:100%;max-width:100%;object-fit:contain;mask-image:linear-gradient(black 57%,rgba(0,0,0,.85) 72%,transparent 99%),linear-gradient(90deg,transparent,black 19%,black 81%,transparent);mask-composite:intersect}
+
