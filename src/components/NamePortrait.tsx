@@ -1,49 +1,112 @@
 import { motion, useMotionValue, useSpring, useReducedMotion } from 'framer-motion'
+import type { PointerEvent } from 'react'
 import { useExperience } from '../experience/controller'
+
+const portrait = {
+  src: '/portraits/cutout-900.webp',
+  srcSet: '/portraits/cutout-520.webp 520w, /portraits/cutout-900.webp 900w',
+  sizes: '(max-width: 740px) 85vw, 49vw',
+}
+
+function moveType(event: PointerEvent<HTMLHeadingElement>) {
+  const glyphs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.name-glyph'))
+  const positions = glyphs.map((glyph) => {
+    const bounds = glyph.getBoundingClientRect()
+    const x = event.clientX - (bounds.left + bounds.width / 2)
+    const y = event.clientY - (bounds.top + bounds.height / 2)
+    const influence = Math.max(0, 1 - Math.hypot(x, y) / Math.max(70, bounds.height * 0.94))
+
+    return { influence, direction: Math.max(-1, Math.min(1, x / 60)) }
+  })
+
+  glyphs.forEach((glyph, index) => {
+    const { influence, direction } = positions[index]
+    glyph.style.setProperty('--glyph-energy', influence.toFixed(3))
+    glyph.style.setProperty('--glyph-direction', direction.toFixed(3))
+  })
+}
+
+function resetType(event: PointerEvent<HTMLHeadingElement>) {
+  for (const glyph of event.currentTarget.querySelectorAll<HTMLElement>('.name-glyph')) {
+    glyph.style.removeProperty('--glyph-energy')
+    glyph.style.removeProperty('--glyph-direction')
+  }
+}
+
 export default function NamePortrait() {
-  const x = useMotionValue(0),
-    y = useMotionValue(0),
-    px = useSpring(x, { stiffness: 130, damping: 22 }),
-    py = useSpring(y, { stiffness: 130, damping: 22 }),
-    reduced = useReducedMotion(),
-    minimal = useExperience((s) => s.minimal)
+  const x = useMotionValue(0)
+  const y = useMotionValue(0)
+  const portraitX = useSpring(x, { stiffness: 130, damping: 22 })
+  const portraitY = useSpring(y, { stiffness: 130, damping: 22 })
+  const reduced = useReducedMotion()
+  const minimal = useExperience((state) => state.minimal)
+  const interactive = !minimal && !reduced
+
+  function movePortrait(event: PointerEvent<HTMLDivElement>) {
+    if (!interactive || event.pointerType === 'touch') return
+
+    const frame = event.currentTarget
+    const bounds = frame.getBoundingClientRect()
+    const horizontal = (event.clientX - bounds.left) / bounds.width
+    const vertical = (event.clientY - bounds.top) / bounds.height
+    frame.style.setProperty('--lens-x', horizontal * 100 + '%')
+    frame.style.setProperty('--lens-y', vertical * 100 + '%')
+    frame.dataset.lens = 'active'
+    x.set((horizontal - 0.5) * 10)
+    y.set((vertical - 0.5) * 8)
+  }
+
+  function resetPortrait(event: PointerEvent<HTMLDivElement>) {
+    delete event.currentTarget.dataset.lens
+    x.set(0)
+    y.set(0)
+  }
+
   return (
-    <div
-      className="portrait-edition"
-      onPointerMove={(e) => {
-        if (e.pointerType === 'touch' || reduced || minimal) return
-        const box = e.currentTarget.getBoundingClientRect()
-        x.set(((e.clientX - box.left) / box.width - 0.5) * 14)
-        y.set(((e.clientY - box.top) / box.height - 0.5) * 10)
-      }}
-      onPointerLeave={() => {
-        x.set(0)
-        y.set(0)
-      }}
-    >
-      <motion.picture style={{ x: px, y: py }} className="portrait-cover">
-        <img src="/portraits/cutout-900.webp" srcSet="/portraits/cutout-520.webp 520w, /portraits/cutout-900.webp 900w" sizes="(max-width: 740px) 85vw, 49vw" alt="Chandra Sekhar Pinninti" fetchPriority="high"/>
-      </motion.picture>
+    <div className="portrait-edition">
+      <div className="portrait-cover">
+        <motion.div
+          className="portrait-position"
+          style={{ x: interactive ? portraitX : 0, y: interactive ? portraitY : 0 }}
+        >
+          <div
+            className="portrait-frame"
+            onPointerMove={movePortrait}
+            onPointerLeave={resetPortrait}
+          >
+            <img
+              {...portrait}
+              width="900"
+              height="1125"
+              alt="Chandra Sekhar Pinninti"
+              fetchPriority="high"
+            />
+            {interactive && (
+              <div className="portrait-lens" aria-hidden="true">
+                <div className="portrait-exposure">
+                  <img {...portrait} width="900" height="1125" alt="" />
+                </div>
+                <div className="lens-reticle" />
+              </div>
+            )}
+          </div>
+        </motion.div>
+      </div>
       <div className="cover-title">
         <p className="chapter-no">
           <b className="tiny-square" />
-          MERN Stack Developer / Portfolio
+          MERN Stack Developer
         </p>
-        <h1 tabIndex={0}
+        <h1
+          tabIndex={0}
           aria-label="Chandra Sekhar Pinninti"
-          onPointerMove={(e) => {
-            if (minimal || reduced || e.pointerType === 'touch') return
-            const glyphs=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('.name-glyph'))
-            const weights=glyphs.map(glyph=>{
-              const r=glyph.getBoundingClientRect()
-              return Math.max(0,1-Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)/Math.max(90,r.height*1.4))
-            })
-            glyphs.forEach((glyph,i)=>glyph.style.setProperty('--proximity',weights[i].toFixed(3)))
+          onPointerMove={(event) => {
+            if (interactive && event.pointerType !== 'touch') moveType(event)
           }}
-          onPointerLeave={e=>e.currentTarget.querySelectorAll<HTMLElement>('.name-glyph').forEach(g=>g.style.removeProperty('--proximity'))}
+          onPointerLeave={resetType}
         >
-          {['Chandra', 'Sekhar', 'Pinninti.'].map((word, i) => (
-            <span className={'name-line name-line-' + i} key={word}>
+          {['Chandra', 'Sekhar', 'Pinninti.'].map((word, index) => (
+            <span className={'name-line name-line-' + index} key={word}>
               <span className="hero-word">{word}</span>
             </span>
           ))}

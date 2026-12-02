@@ -45,7 +45,14 @@ export default function ExhibitionHome() {
       let split: SplitText | undefined
       const mm = gsap.matchMedia()
       if (!minimal && !reduced) {
-        split = SplitText.create('.hero-word', { type: 'chars', charsClass:'name-glyph', aria: 'none' })
+        split = SplitText.create('.hero-word', {
+          type: 'chars',
+          charsClass: 'name-glyph',
+          aria: 'none',
+        })
+        for (const glyph of split.chars) {
+          glyph.setAttribute('data-letter', glyph.textContent ?? '')
+        }
         gsap.from(split.chars, {
           yPercent: 38,
           opacity: 0.4,
@@ -64,10 +71,10 @@ export default function ExhibitionHome() {
               scrub: true,
             },
           })
-            gsap.to('.portrait-cover img', {
-              yPercent: 8,
-              scrollTrigger: { trigger: '.folio-hero', scrub: true },
-            })
+          gsap.to('.portrait-frame', {
+            yPercent: 7,
+            scrollTrigger: { trigger: '.folio-hero', scrub: true },
+          })
         })
       }
       return () => {
