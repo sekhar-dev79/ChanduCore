@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { primaryProjectSlugs, projects } from '../data/catalogue'
+import { profile } from '../data/profile'
 import { ProductArt } from '../pages/ProductArt'
 import TiltSurface from './TiltSurface'
 
@@ -65,6 +66,18 @@ export default function WorkExhibition() {
             </div>
           </article>
         ))}
+      </div>
+      <div className="community-contribution" id="uiverse">
+        <div>
+          <h3>UI components on Uiverse</h3>
+          <p>
+            I’ve shared 150+ UI component posts, with first-place finishes in Button Mastery 12
+            and Voice Assistant Orb.
+          </p>
+        </div>
+        <a className="bare-action" href={profile.uiverse} target="_blank" rel="noreferrer">
+          Browse my Uiverse components <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
       </div>
       <h3 className="additional-projects-heading">More projects</h3>
       <ul className="additional-projects">

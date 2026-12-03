@@ -92,7 +92,7 @@ export function metadata(path: string, origin: string) {
       '@type': 'Person',
       name: profile.name,
       jobTitle: profile.role,
-      sameAs: [profile.github, profile.linkedin],
+      sameAs: [profile.github, profile.linkedin, profile.uiverse],
       url: origin,
     })
   else {

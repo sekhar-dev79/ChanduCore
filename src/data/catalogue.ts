@@ -276,7 +276,7 @@ const independentProducts: CatalogueItem[] = [
     name: 'TypingHorse',
     description: 'A typing practice platform that measures speed, accuracy and consistency.',
     overview:
-      'TypingHorse offers a focused browser-based typing test. Practice at the keyboard and use words per minute, accuracy and consistency to review a session.',
+      'TypingHorse is a browser-based typing test that tracks speed, accuracy and consistency. My own typing speed is around 90–100 words per minute.',
     category: 'Typing practice',
     platform: 'Web',
     technologies: [],

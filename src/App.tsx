@@ -265,6 +265,7 @@ export default function App() {
             <strong>Connect</strong>
             <a href={profile.github}>GitHub</a>
             <a href={profile.linkedin}>LinkedIn</a>
+            <a href={profile.uiverse}>Uiverse</a>
             <a href={'mailto:' + profile.email}>Email</a>
             <Link to="/contact">Contact</Link>
           </div>

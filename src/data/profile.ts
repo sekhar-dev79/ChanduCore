@@ -3,6 +3,7 @@ export const profile = {
   email: 'sekhar.dev79@gmail.com',
   github: 'https://github.com/sekhar-dev79',
   linkedin: 'https://linkedin.com/in/sekhar-dev79',
+  uiverse: 'https://uiverse.io/profile/chase2k25',
   location: 'Hyderabad, Telangana, India',
   role: 'Software Engineer',
   specialization: 'MERN Stack Developer',
