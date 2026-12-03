@@ -10,10 +10,10 @@ test('first visit opens the title sequence and vertical scroll moves the showroo
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  const intro = page.getByRole('region', { name: /itschandu.dev — Mani, Chandu, Sekhar, Chandra Sekhar/ })
+  const intro = page.getByRole('region', { name: /itschandu.dev — Chandra Sekhar, Chandu, Sekhar, Mani/ })
   await expect(intro).toBeVisible()
   await expect(intro.locator('.opening-name')).toHaveText([
-    'itschandu.dev', 'Mani', 'Chandu', 'Sekhar', 'Chandra Sekhar', 'itschandu.dev',
+    'Chandra Sekhar', 'Chandu', 'Sekhar', 'Mani',
   ])
   await expect(intro).toHaveCount(0, { timeout: 8000 })
   await page.reload()

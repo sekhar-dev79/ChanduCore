@@ -5,61 +5,97 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  color: #f7f9ff;
-  background: radial-gradient(ellipse at 50% 48%, #233759 0%, #111b2f 37%, #070a12 76%);
-  clip-path: inset(0);
+  color: #fff1e4;
+  background:
+    radial-gradient(ellipse at 67% 62%, #54251386, transparent 53%),
+    radial-gradient(ellipse at 30% 42%, #34252a, #130e11 54%, #09080a 79%);
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+  overflow: clip;
 }
 .opening-flight {
   position: absolute;
   inset: 0;
-  mask-image: radial-gradient(ellipse, transparent 9%, #000 53%);
+  mask-image: radial-gradient(ellipse, transparent 11%, #000 56%);
 }
 .opening-frame {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(90vw, 1080px);
+  width: min(91vw, 1180px);
   height: min(62svh, 520px);
-  border-block: 1px solid #c4ddff55;
-  background: linear-gradient(90deg, transparent, #090e1c80 22% 78%, transparent);
+  border-block: 1px solid #f8c8a44d;
+  background: radial-gradient(ellipse, #140e11ca, transparent 68%);
+}
+.opening-frame::before,
+.opening-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: clamp(12px, 3vw, 40px);
+  height: 15px;
+  border: solid #ffceaa;
+  border-width: 1px 0 0 1px;
+  pointer-events: none;
+}
+.opening-frame::after {
+  inset: auto 0 0 auto;
+  transform: rotate(180deg);
 }
 .opening-domain {
   position: absolute;
   inset-block-start: 1.3rem;
   font: 600 0.82rem var(--mono);
-  letter-spacing: 0.19em;
-  color: #d1e3fd;
+  letter-spacing: 0.16em;
+  color: #fff0df;
+}
+.opening-domain span {
+  color: #ffaf85;
 }
 .opening-stage {
   display: grid;
   place-items: center;
   width: 100%;
-  perspective: 650px;
+  perspective: 840px;
 }
 .opening-name {
   grid-area: 1 / 1;
   white-space: nowrap;
-  font: 800 clamp(3rem, 12.5vw, 10rem)/0.95 var(--heading);
-  letter-spacing: -0.075em;
+  font: 800 clamp(3.5rem, 15vw, 12rem)/0.92 var(--heading);
+  letter-spacing: -0.08em;
+  text-align: center;
   text-shadow:
-    0 4px 0 #7a9dc66b,
-    0 0 45px #7cb3ff66;
+    0 0.035em 0 #a8644a,
+    0 0.06em 0 #622d25,
+    0 0.14em 0.26em #0d0708;
 }
-.opening-full-name {
-  font-size: clamp(1.65rem, 7.8vw, 7rem);
+.opening-name-chandra {
+  font-size: clamp(2rem, 8.6vw, 8.1rem);
 }
-.opening-lockup {
-  font-size: clamp(2rem, 9.4vw, 8.5rem);
+.opening-name-chandu {
+  font-weight: 650;
+  font-style: italic;
+  color: #ffd0af;
 }
-.opening-lockup span {
-  color: #9ac6ff;
+.opening-name-sekhar {
+  -webkit-text-stroke: 1px #ffe8d4;
+  color: #ffe0ca12;
+  text-shadow: 0 0 0.28em #f27d5440;
+}
+.opening-name-mani {
+  font-size: clamp(5rem, 21vw, 17rem);
+  color: #fff5de;
+  text-shadow:
+    0 0.025em 0 #e38e65,
+    0 0.052em 0 #a04e3e,
+    0 0.09em 0.14em #1c0a0a,
+    0 0 0.3em #ff93645c;
 }
 .opening-progress {
   position: absolute;
   inset: auto 0 -1px;
   height: 2px;
-  background: #b6d7ff;
-  box-shadow: 0 0 16px #80b4ff;
+  background: linear-gradient(90deg, #ad523e, #ffba8e, #fff5de);
+  box-shadow: 0 0 16px #ff8a59;
   transform-origin: left;
 }
 .opening button {
@@ -67,7 +103,14 @@
   inset: auto max(5vw, 1.25rem) max(1.25rem, env(safe-area-inset-bottom)) auto;
   pointer-events: auto;
   padding: 0.65rem 0.9rem;
-  border: 1px solid #b0c8ef75;
-  color: #f7f9ff;
-  background: #0f192b;
+  border: 1px solid #f8c8a46b;
+  color: #fff1e4;
+  background: #1a1215;
+}
+@media (max-width: 600px) {
+  .opening-name-chandra {
+    white-space: normal;
+    max-width: 8ch;
+    font-size: clamp(3rem, 13vw, 4.8rem);
+  }
 }
