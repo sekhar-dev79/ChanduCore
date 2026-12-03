@@ -1,0 +1,86 @@
+.showfloor-depth,
+.showfloor-progress {
+  display: none;
+}
+.manifesto {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.manifesto-traces {
+  position: absolute;
+  inset: -36% 46% -36% -14%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.24;
+  mask-image: radial-gradient(ellipse, #000 12%, transparent 67%);
+  background: repeating-linear-gradient(0deg, transparent 0 31px, var(--accent) 32px 33px);
+}
+
+@media (min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference) {
+  .folio-chapter.parallax-showfloor {
+    min-height: 225svh;
+    padding-block: 0;
+  }
+  .parallax-showfloor .showfloor-stage {
+    position: sticky;
+    top: 84px;
+    height: calc(100svh - 84px);
+    display: grid;
+    align-content: center;
+    isolation: isolate;
+  }
+  .parallax-showfloor .showfloor-depth {
+    display: block;
+    position: absolute;
+    inset: 0 calc(-1 * var(--edge));
+    overflow: clip;
+    z-index: -1;
+    mask-image: linear-gradient(transparent, #000 25% 75%, transparent);
+    pointer-events: none;
+  }
+  .showfloor-depth > div {
+    position: absolute;
+    inset: -34% -20%;
+    opacity: 0.26;
+    background:
+      radial-gradient(
+        ellipse at 65% 45%,
+        color-mix(in srgb, var(--accent) 20%, transparent),
+        transparent 57%
+      ),
+      repeating-linear-gradient(
+        113deg,
+        transparent 0 47px,
+        color-mix(in srgb, var(--accent) 41%, transparent) 48px 49px
+      );
+  }
+  .parallax-showfloor .showfloor-window {
+    overflow: clip;
+    padding: 4px 0;
+  }
+  .parallax-showfloor .showfloor-window .showfloor-grid {
+    position: relative;
+    width: 170%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    transform: translateX(var(--showroom-x, 0%));
+  }
+  .parallax-showfloor .showfloor-grid .showfloor-media {
+    max-height: min(31svh, 305px);
+  }
+  .parallax-showfloor .showfloor-grid a:focus-visible {
+    outline-offset: -3px;
+  }
+  .parallax-showfloor .showfloor-progress {
+    display: block;
+    height: 2px;
+    background: var(--grain);
+    margin-top: 22px;
+  }
+  .showfloor-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left;
+  }
+}

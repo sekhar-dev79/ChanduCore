@@ -5,13 +5,12 @@ import { ArrowDownToLine, ArrowUpRight } from 'lucide-react'
 import { gsap } from 'gsap'
 import { SplitText } from 'gsap/SplitText'
 import { useGSAP } from '@gsap/react'
-import { useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { useExperience } from '../experience/controller'
-import TiltSurface from '../components/TiltSurface'
+import ParallaxShowroom from '../components/ParallaxShowroom'
 import { profile, experienceYears, employment, formatMonth } from '../data/profile'
 import { brands } from '../data/site'
-import { products } from '../data/catalogue'
-import { ProductArt } from './ProductArt'
+
 import WorkExhibition from '../components/WorkExhibition'
 import ProcessStudy from '../components/ProcessStudy'
 const Expertise = lazy(() =>
@@ -19,13 +18,13 @@ const Expertise = lazy(() =>
 )
 gsap.registerPlugin(SplitText, useGSAP)
 
-const picks = ['freemeals', 'desicalc', 'typinghorse', 'dharmo-rakshati'].map((s) =>
-  products.find((i) => i.slug === s)!,
-)
 export default function ExhibitionHome() {
   const root = useRef<HTMLDivElement>(null),
     reduced = useReducedMotion(),
     minimal = useExperience((s) => s.minimal)
+  const manifesto = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({ target: manifesto, offset: ['start end', 'end start'] })
+  const traceY = useTransform(scrollYProgress, [0, 1], ['-20%', '20%'])
   useGSAP(
     () => {
       if (!root.current) return
@@ -68,7 +67,12 @@ export default function ExhibitionHome() {
           <NamePortrait />
         </div>
       </section>
-      <section id="manifesto" className="folio-chapter manifesto">
+      <section ref={manifesto} id="manifesto" className="folio-chapter manifesto">
+        <motion.span
+          className="manifesto-traces"
+          aria-hidden="true"
+          style={{ y: minimal || reduced ? 0 : traceY }}
+        />
         <div className="chapter-tag">Engineering practice</div>
         <div>
           <h2>From interface to infrastructure.</h2>
@@ -82,32 +86,7 @@ export default function ExhibitionHome() {
         </div>
       </section>
       <WorkExhibition />
-      <section className="folio-chapter showfloor" id="showroom">
-        <div className="chapter-tag">Independent products</div>
-        <div className="folio-title">
-          <h2>Digital showroom.</h2>
-          <Link className="bare-action" to="/products">
-            All products ↗
-          </Link>
-        </div>
-        <div className="showfloor-grid">
-          {picks.map((p) => (
-            <Link viewTransition to={'/products/' + p.slug} key={p.slug}>
-              <TiltSurface className="showfloor-media">
-                {p.coverImage ? (
-                  <img src={p.coverImage} alt={p.name + ' interface'} loading="lazy" />
-                ) : (
-                  <ProductArt slug={p.slug} />
-                )}
-              </TiltSurface>
-              <small>{p.platform}</small>
-              <h3>
-                {p.name} <ArrowUpRight size={22} />
-              </h3>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <ParallaxShowroom />
       <section className="folio-chapter expert">
         <div className="chapter-tag">Expertise</div>
         <div className="folio-title">

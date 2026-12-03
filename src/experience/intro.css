@@ -1,0 +1,73 @@
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: #f7f9ff;
+  background: radial-gradient(ellipse at 50% 48%, #233759 0%, #111b2f 37%, #070a12 76%);
+  clip-path: inset(0);
+}
+.opening-flight {
+  position: absolute;
+  inset: 0;
+  mask-image: radial-gradient(ellipse, transparent 9%, #000 53%);
+}
+.opening-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(90vw, 1080px);
+  height: min(62svh, 520px);
+  border-block: 1px solid #c4ddff55;
+  background: linear-gradient(90deg, transparent, #090e1c80 22% 78%, transparent);
+}
+.opening-domain {
+  position: absolute;
+  inset-block-start: 1.3rem;
+  font: 600 0.82rem var(--mono);
+  letter-spacing: 0.19em;
+  color: #d1e3fd;
+}
+.opening-stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  perspective: 650px;
+}
+.opening-name {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  font: 800 clamp(3rem, 12.5vw, 10rem)/0.95 var(--heading);
+  letter-spacing: -0.075em;
+  text-shadow:
+    0 4px 0 #7a9dc66b,
+    0 0 45px #7cb3ff66;
+}
+.opening-full-name {
+  font-size: clamp(1.65rem, 7.8vw, 7rem);
+}
+.opening-lockup {
+  font-size: clamp(2rem, 9.4vw, 8.5rem);
+}
+.opening-lockup span {
+  color: #9ac6ff;
+}
+.opening-progress {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: #b6d7ff;
+  box-shadow: 0 0 16px #80b4ff;
+  transform-origin: left;
+}
+.opening button {
+  position: absolute;
+  inset: auto max(5vw, 1.25rem) max(1.25rem, env(safe-area-inset-bottom)) auto;
+  pointer-events: auto;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #b0c8ef75;
+  color: #f7f9ff;
+  background: #0f192b;
+}

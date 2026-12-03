@@ -4,6 +4,52 @@ test.use({
     args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 })
+
+test('first visit opens the title sequence and vertical scroll moves the showroom sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const intro = page.getByRole('region', { name: /itschandu.dev — Mani, Chandu, Sekhar, Chandra Sekhar/ })
+  await expect(intro).toBeVisible()
+  await expect(intro.locator('.opening-name')).toHaveText([
+    'itschandu.dev', 'Mani', 'Chandu', 'Sekhar', 'Chandra Sekhar', 'itschandu.dev',
+  ])
+  await expect(intro).toHaveCount(0, { timeout: 8000 })
+  await page.reload()
+  await expect(intro).toHaveCount(0)
+
+  const showroom = page.locator('#showroom')
+  const stage = showroom.locator('.showfloor-stage')
+  const rail = showroom.locator('.showfloor-grid')
+  const scrollToShowroom = async (progress: number) =>
+    showroom.evaluate((section, ratio) => {
+      const top = section.getBoundingClientRect().top + scrollY - 84
+      const range = section.clientHeight - innerHeight + 84
+      scrollTo({ top: top + range * ratio, behavior: 'instant' })
+    }, progress)
+  const horizontalOffset = (node: Element) => new DOMMatrix(getComputedStyle(node).transform).m41
+  await scrollToShowroom(0)
+  await expect.poll(() => rail.evaluate(horizontalOffset)).toBeCloseTo(0, 0)
+  await scrollToShowroom(0.65)
+  await expect.poll(() => rail.evaluate(horizontalOffset)).toBeLessThan(-400)
+  await expect.poll(() => stage.evaluate((node) => node.getBoundingClientRect().top)).toBeCloseTo(84, 0)
+  await expect.poll(() => showroom.locator('.showfloor-depth > div').evaluate(horizontalOffset)).toBeGreaterThan(0)
+  await scrollToShowroom(0)
+  await rail.getByRole('link').first().focus()
+  for (let index = 0; index < 3; index++) await page.keyboard.press('Tab')
+  const lastCard = rail.getByRole('link').last()
+  await expect(lastCard).toBeFocused()
+  await expect.poll(() => lastCard.evaluate((card) => {
+    const edge = card.closest('.showfloor-window')!.getBoundingClientRect().right
+    return card.getBoundingClientRect().right - edge
+  })).toBeLessThan(2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(stage).toHaveCSS('position', 'static')
+  await expect(rail).toHaveCSS('transform', 'none')
+})
 test('immersive scene renders, changes color with the theme, and recovers from context loss', async ({
   page,
 }) => {

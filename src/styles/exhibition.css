@@ -167,52 +167,6 @@
 .header-actions {
   gap: 12px;
 }
-.opening {
-  position: fixed;
-  inset: 0;
-  background: var(--bg);
-  color: var(--text);
-  display: grid;
-  place-items: center;
-  z-index: 80;
-  animation: intro-curtain 0.85s both;
-  pointer-events: none;
-}
-.opening > div {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.opening i {
-  display: inline-block;
-  font: 800 clamp(1.8rem, 5vw, 4rem) var(--heading);
-  letter-spacing: -0.055em;
-  animation: assemble 0.35s both;
-}
-.opening button {
-  position: absolute;
-  right: var(--edge);
-  bottom: 30px;
-  pointer-events: auto;
-}
-.opening > div {
-  overflow: hidden;
-}
-@keyframes intro-curtain {
-  0%,
-  47% {
-    clip-path: inset(0);
-  }
-  100% {
-    clip-path: inset(0 0 100% 0);
-  }
-}
-@keyframes assemble {
-  from {
-    transform: translateY(85%) rotate(8deg);
-    opacity: 0;
-  }
-}
 .exhibition-home {
   max-width: 1600px;
   margin: auto;
