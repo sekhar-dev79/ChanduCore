@@ -77,9 +77,13 @@
   color: #ffd0af;
 }
 .opening-name-sekhar {
-  -webkit-text-stroke: 1px #ffe8d4;
-  color: #ffe0ca12;
-  text-shadow: 0 0 0.28em #f27d5440;
+  font-weight: 750;
+  letter-spacing: -0.06em;
+  color: #ffe1c2;
+  text-shadow:
+    0 0.025em 0 #bf7856,
+    0 0.05em 0 #773a2b,
+    0 0.1em 0.18em #160b0d;
 }
 .opening-name-mani {
   font-size: clamp(5rem, 21vw, 17rem);
