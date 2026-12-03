@@ -311,7 +311,7 @@ const independentProducts: CatalogueItem[] = [
 ]
 
 const screenshotDescriptions: Record<string, string[]> = {
-  freemeals: ['FreeMeals public homepage'],
+  freemeals: ['FreeMeals homepage on desktop', 'FreeMeals homepage with meal discovery on mobile'],
   desicalc: [
     'Calculator categories in the light theme',
     'Calculator categories in the dark theme',
@@ -319,8 +319,8 @@ const screenshotDescriptions: Record<string, string[]> = {
   ],
   typinghorse: ['TypingHorse desktop typing test', 'TypingHorse mobile typing test'],
   'dharmo-rakshati': [
-    'Dharmo Rakshati desktop home page in Telugu',
-    'Dharmo Rakshati mobile home page in Telugu',
+    'Dharmo Rakshati homepage in English on desktop',
+    'Dharmo Rakshati daily reading in English on mobile',
   ],
   'github-explorer': [
     'GitHub Explorer start screen in the dark theme',
@@ -337,17 +337,15 @@ const screenshotDescriptions: Record<string, string[]> = {
     'JSON Inspector editor in the light theme',
   ],
 }
+export const primaryProjectSlugs = ['typinghorse', 'dharmo-rakshati', 'desicalc', 'freemeals']
 const order = [
+  ...primaryProjectSlugs,
   'mern-admin-platform',
-  'freemeals',
-  'typinghorse',
-  'dharmo-rakshati',
   'github-explorer',
   'smart-diff',
   'smart-clipboard',
   'file-search-engine',
   'json-inspector',
-  'desicalc',
 ]
 const caseNotes: Record<string, Pick<CatalogueItem, 'problem' | 'solution' | 'decisions'>> = {
   'mern-admin-platform': {
@@ -404,10 +402,7 @@ export const projects: CatalogueItem[] = order.map((slug) => {
   return { ...entry, ...caseNotes[slug], gallery, coverImage: gallery?.[0].src }
 })
 export const products: CatalogueItem[] = [
-  'freemeals',
-  'desicalc',
-  'typinghorse',
-  'dharmo-rakshati',
+  ...primaryProjectSlugs,
   'github-explorer',
   'smart-diff',
   'smart-clipboard',

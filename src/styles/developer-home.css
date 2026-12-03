@@ -263,7 +263,10 @@
   margin-top: 15px;
 }
 
-.case-summary .bare-action {
+.case-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
   margin-top: 19px;
 }
 

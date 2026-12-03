@@ -3,15 +3,13 @@ import { motion, useScroll, useTransform } from 'framer-motion'
 import type { MotionStyle } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
-import { products } from '../data/catalogue'
+import { primaryProjectSlugs, products } from '../data/catalogue'
 import { useExperience } from '../experience/controller'
 import { ProductArt } from '../pages/ProductArt'
 import TiltSurface from './TiltSurface'
 import './parallax.css'
 
-const picks = ['freemeals', 'desicalc', 'typinghorse', 'dharmo-rakshati'].map((slug) =>
-  products.find((product) => product.slug === slug)!,
-)
+const picks = products.filter((product) => primaryProjectSlugs.includes(product.slug))
 
 export default function ParallaxShowroom() {
   const section = useRef<HTMLElement>(null)
@@ -80,7 +78,7 @@ export default function ParallaxShowroom() {
                 onFocus={(event) => revealFocusedCard(event.currentTarget)}
               >
                 <TiltSurface className="showfloor-media">
-                  {product.coverImage ? (
+                  {product.coverImage && product.platform !== 'Android' ? (
                     <img
                       src={product.coverImage}
                       alt={product.name + ' interface'}

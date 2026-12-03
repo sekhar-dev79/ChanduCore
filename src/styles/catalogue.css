@@ -827,3 +827,34 @@
     animation: none;
   }
 }
+
+/* Keep the shipped interfaces readable in cards, case covers, and the showroom. */
+.cc-art-primary .cc-photo-front,
+.cc-art-primary .cc-photo-rear {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  translate: none;
+  filter: none;
+}
+.cc-art-primary .cc-portrait-stack {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: center;
+  align-items: center;
+  gap: 3%;
+  padding: 3%;
+}
+.cc-art-primary .cc-portrait-stack img {
+  position: static;
+  width: 43%;
+}
+.cc-art-primary .cc-art-caption {
+  display: none;
+}

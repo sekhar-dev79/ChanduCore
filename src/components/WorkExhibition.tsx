@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
-import { projects } from '../data/catalogue'
+import { primaryProjectSlugs, projects } from '../data/catalogue'
 import { ProductArt } from '../pages/ProductArt'
 import TiltSurface from './TiltSurface'
 
-const featuredSlugs = ['mern-admin-platform', 'github-explorer', 'freemeals']
-const featured = featuredSlugs.map((slug) => projects.find((project) => project.slug === slug)!)
-const remaining = projects.filter((project) => !featuredSlugs.includes(project.slug))
+const featured = projects.filter((project) => primaryProjectSlugs.includes(project.slug))
+const remaining = projects.filter((project) => !primaryProjectSlugs.includes(project.slug))
 
 export default function WorkExhibition() {
   return (
@@ -17,7 +16,7 @@ export default function WorkExhibition() {
     >
       <div className="chapter-tag">Selected work</div>
       <div className="folio-title">
-        <h2 id="work-title">Software I’ve built.</h2>
+        <h2 id="work-title">Apps I’ve shipped.</h2>
         <Link className="bare-action" to="/projects">
           Project archive <ArrowUpRight size={16} />
         </Link>
@@ -49,9 +48,20 @@ export default function WorkExhibition() {
                   ))}
                 </ul>
               )}
-              <Link viewTransition className="bare-action" to={'/projects/' + project.slug}>
-                Explore {project.name} <ArrowUpRight size={16} />
-              </Link>
+              <div className="case-actions">
+                <Link viewTransition className="bare-action" to={'/projects/' + project.slug}>
+                  Explore {project.name} <ArrowUpRight size={16} />
+                </Link>
+                <a
+                  className="bare-action"
+                  href={project.liveUrl ?? project.playStoreUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {project.playStoreUrl ? 'View on Google Play' : 'Visit live site'}{' '}
+                  <ArrowUpRight size={16} />
+                </a>
+              </div>
             </div>
           </article>
         ))}
