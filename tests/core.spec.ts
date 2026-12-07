@@ -15,6 +15,11 @@ test('first visit opens the title sequence and vertical scroll moves the showroo
   await expect(intro.locator('.opening-name')).toHaveText([
     'Chandra Sekhar', 'Chandu', 'Sekhar', 'Mani',
   ])
+  const portraits = intro.locator('.opening-print img')
+  await expect(portraits).toHaveCount(6)
+  await portraits.evaluateAll((images) =>
+    Promise.all(images.map((image) => (image as HTMLImageElement).decode())),
+  )
   await expect(intro).toHaveCount(0, { timeout: 8000 })
   await page.reload()
   await expect(intro).toHaveCount(0)
@@ -49,6 +54,18 @@ test('first visit opens the title sequence and vertical scroll moves the showroo
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(stage).toHaveCSS('position', 'static')
   await expect(rail).toHaveCSS('transform', 'none')
+})
+test('mobile opening places the portraits above the names and can be skipped', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const print = page.locator('.opening-prints')
+  const names = page.locator('.opening-stage')
+  await expect(print).toBeVisible()
+  const artwork = await print.boundingBox()
+  const title = await names.boundingBox()
+  expect(artwork!.y + artwork!.height).toBeLessThanOrEqual(title!.y)
+  await page.getByRole('button', { name: 'Skip intro' }).click()
+  await expect(print).toHaveCount(0)
 })
 test('immersive scene renders, changes color with the theme, and recovers from context loss', async ({
   page,

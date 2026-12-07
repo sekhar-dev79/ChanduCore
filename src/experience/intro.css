@@ -20,9 +20,10 @@
 .opening-frame {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   place-items: center;
   width: min(91vw, 1180px);
-  height: min(62svh, 520px);
+  height: min(73svh, 620px);
   border-block: 1px solid #f8c8a44d;
   background: radial-gradient(ellipse, #140e11ca, transparent 68%);
 }
@@ -44,6 +45,7 @@
 .opening-domain {
   position: absolute;
   inset-block-start: 1.3rem;
+  inset-inline-start: clamp(1rem, 3vw, 3rem);
   font: 600 0.82rem var(--mono);
   letter-spacing: 0.16em;
   color: #fff0df;
@@ -52,15 +54,39 @@
   color: #ffaf85;
 }
 .opening-stage {
+  grid-area: 1 / 1;
   display: grid;
   place-items: center;
   width: 100%;
   perspective: 840px;
 }
+.opening-prints {
+  grid-area: 1 / 2;
+  position: relative;
+  width: min(84%, 43svh, 372px);
+  aspect-ratio: 3 / 4;
+  isolation: isolate;
+}
+.opening-print {
+  position: absolute;
+  inset: 0;
+  border: clamp(3px, 0.55vw, 7px) solid #f6e8d6;
+  background: #231818;
+  box-shadow: 0 14px 42px #0805078a;
+  overflow: hidden;
+}
+.opening-print img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 26%;
+}
 .opening-name {
   grid-area: 1 / 1;
   white-space: nowrap;
-  font: 800 clamp(3.5rem, 15vw, 12rem)/0.92 var(--heading);
+  font: 800 clamp(3.5rem, 10vw, 9rem)/0.92 var(--heading);
   letter-spacing: -0.08em;
   text-align: center;
   text-shadow:
@@ -69,7 +95,9 @@
     0 0.14em 0.26em #0d0708;
 }
 .opening-name-chandra {
-  font-size: clamp(2rem, 8.6vw, 8.1rem);
+  white-space: normal;
+  max-width: 8ch;
+  font-size: clamp(2.6rem, 7.6vw, 6.4rem);
 }
 .opening-name-chandu {
   font-weight: 650;
@@ -86,7 +114,7 @@
     0 0.1em 0.18em #160b0d;
 }
 .opening-name-mani {
-  font-size: clamp(5rem, 21vw, 17rem);
+  font-size: clamp(4rem, 15vw, 12rem);
   color: #fff5de;
   text-shadow:
     0 0.025em 0 #e38e65,
@@ -111,10 +139,25 @@
   color: #fff1e4;
   background: #1a1215;
 }
-@media (max-width: 600px) {
+@media (max-width: 660px) and (orientation: portrait) {
+  .opening-frame {
+    height: min(78svh, 720px);
+    grid-template: minmax(0, 1fr) auto / 1fr;
+    padding: 3.4rem 0 1.2rem;
+    row-gap: 0.65rem;
+  }
+  .opening-prints {
+    grid-area: 1 / 1;
+    width: min(65vw, 32svh, 300px);
+    max-height: 100%;
+  }
+  .opening-stage {
+    grid-area: 2 / 1;
+    height: clamp(3.5rem, 10svh, 5.5rem);
+  }
   .opening-name-chandra {
-    white-space: normal;
-    max-width: 8ch;
-    font-size: clamp(3rem, 13vw, 4.8rem);
+    white-space: nowrap;
+    max-width: none;
+    font-size: clamp(2.25rem, 9.8vw, 3.8rem);
   }
 }

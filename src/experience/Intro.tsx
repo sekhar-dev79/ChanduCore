@@ -1,16 +1,23 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useExperience } from './controller'
+import geometry from '../assets/intro/geometry.webp'
+import peach from '../assets/intro/peach.webp'
+import focus from '../assets/intro/focus.webp'
+import chromatic from '../assets/intro/chromatic.webp'
+import neon from '../assets/intro/neon.webp'
+import gold from '../assets/intro/gold.webp'
 import './intro.css'
 
 const TitleFlight = lazy(() => import('./TitleFlight'))
 const titles = [
-  { name: 'Chandra Sekhar', start: 0, duration: 0.81, angle: -17, drift: -32 },
-  { name: 'Chandu', start: 0.71, duration: 0.76, angle: 21, drift: 42 },
-  { name: 'Sekhar', start: 1.37, duration: 0.76, angle: -21, drift: -42 },
-  { name: 'Mani', start: 2.03, duration: 0.88, angle: 9, drift: 0 },
+  { name: 'Chandra Sekhar', start: 0, duration: 1.36, angle: -17, drift: -32, art: peach, reveal: geometry },
+  { name: 'Chandu', start: 1.24, duration: 1.02, angle: 21, drift: 42, art: focus },
+  { name: 'Sekhar', start: 2.14, duration: 1.32, angle: -21, drift: -42, art: chromatic, reveal: neon },
+  { name: 'Mani', start: 3.34, duration: 1.05, angle: 9, drift: 0, art: gold },
 ]
-const duration = 2.91
+const lastTitle = titles[titles.length - 1]
+const duration = lastTitle.start + lastTitle.duration
 const beats = titles.map(({ start }) => start + 0.14)
 const ease = [0.22, 1, 0.36, 1] as const
 
@@ -68,6 +75,32 @@ export default function Intro() {
             >
               itschandu<span>.dev</span>
             </motion.span>
+            <div className="opening-prints">
+              {titles.map(({ name, start, duration, art, reveal }, index) => (
+                <motion.div
+                  className="opening-print"
+                  key={name}
+                  initial={{ opacity: index === 0 ? 1 : 0 }}
+                  animate={{
+                    opacity: [index === 0 ? 1 : 0, 1, 1, name === lastTitle.name ? 1 : 0],
+                    rotate: [3, -1.5, -1.5, -2],
+                    scale: [0.96, 1, 1.01, 1.02],
+                  }}
+                  transition={{ delay: start, duration, times: [0, 0.16, 0.91, 1] }}
+                >
+                  <img src={art} alt="" fetchPriority={index === 0 ? 'high' : 'auto'} />
+                  {reveal && (
+                    <motion.img
+                      src={reveal}
+                      alt=""
+                      initial={{ clipPath: 'inset(0 100% 0 0)' }}
+                      animate={{ clipPath: 'inset(0 0% 0 0)' }}
+                      transition={{ delay: start + duration * 0.40, duration: 0.25, ease }}
+                    />
+                  )}
+                </motion.div>
+              ))}
+            </div>
             <div className="opening-stage">
               {titles.map(({ name, start, duration, angle, drift }, index) => (
                 <motion.span
