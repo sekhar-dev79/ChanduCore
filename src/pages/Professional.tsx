@@ -1,3 +1,4 @@
+import ThemedPortrait, { portraitSrc } from '../components/ThemedPortrait'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useSearchParams } from 'react-router-dom'
 import { BookOpen, Download, FileText, Printer } from 'lucide-react'
@@ -70,32 +71,12 @@ function Education() {
 const manifesto = ['I engineer experiences.', 'I build products.', 'I explore what’s next.']
 
 function About() {
-  const portrait = import.meta.env.VITE_PORTRAIT_URL || '/portraits/cutout-900.webp'
+  const portrait = import.meta.env.VITE_PORTRAIT_URL || portraitSrc
   return (
     <>
       <div className="pro-manifesto">
-        <figure className={'pro-signature' + (portrait ? ' has-portrait' : '')}>
-          {portrait ? (
-            <img src={portrait} alt={profile.name} decoding="async" />
-          ) : (
-            <svg aria-hidden="true" viewBox="0 0 400 490" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <pattern id="pro-hatch" width="10" height="10" patternUnits="userSpaceOnUse">
-                  <path d="M0 0H10V10" fill="none" stroke="currentColor" strokeWidth=".3" />
-                </pattern>
-              </defs>
-              <rect width="400" height="490" fill="url(#pro-hatch)" />
-              <g className="pro-facets" fill="none" stroke="currentColor">
-                {Array.from({ length: 20 }, (_, i) => (
-                  <path
-                    key={i}
-                    transform={'translate(' + -i * 2.5 + ' ' + i * 3.1 + ')'}
-                    d="M337 116 270 79 127 162 127 288 211 337 321 274 321 226 211 291 168 266 168 185 270 126 337 164Z"
-                  />
-                ))}
-              </g>
-            </svg>
-          )}
+        <figure className="pro-signature">
+          <ThemedPortrait src={portrait} />
           <figcaption>
             {profile.name}
             <span>{profile.specialization}</span>
@@ -515,7 +496,7 @@ function Resume() {
         <div className="resume-heading">
           <img
             className="resume-photo"
-            src="/portraits/square.webp"
+            src={portraitSrc}
             alt=""
             width="72"
             height="72"

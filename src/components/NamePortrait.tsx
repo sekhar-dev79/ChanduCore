@@ -6,11 +6,7 @@ import NameSparks from './NameSparks'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 
-const portrait = {
-  src: '/portraits/cutout-900.webp',
-  srcSet: '/portraits/cutout-520.webp 520w, /portraits/cutout-900.webp 900w',
-  sizes: '(max-width: 740px) 85vw, 49vw',
-}
+import ThemedPortrait from './ThemedPortrait'
 
 function moveType(event: PointerEvent<HTMLElement>) {
   const glyphs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.name-glyph'))
@@ -41,22 +37,6 @@ export default function NamePortrait() {
   const reduced = useReducedMotion()
   const minimal = useExperience((state) => state.minimal)
   const interactive = !minimal && !reduced
-
-  function movePortrait(event: PointerEvent<HTMLDivElement>) {
-    if (!interactive || event.pointerType === 'touch') return
-
-    const frame = event.currentTarget
-    const bounds = frame.getBoundingClientRect()
-    const horizontal = (event.clientX - bounds.left) / bounds.width
-    const vertical = (event.clientY - bounds.top) / bounds.height
-    frame.style.setProperty('--lens-x', horizontal * 100 + '%')
-    frame.style.setProperty('--lens-y', vertical * 100 + '%')
-    frame.dataset.lens = 'active'
-  }
-
-  function resetPortrait(event: PointerEvent<HTMLDivElement>) {
-    delete event.currentTarget.dataset.lens
-  }
 
   return (
     <div className="portrait-edition">
@@ -109,23 +89,7 @@ export default function NamePortrait() {
         </div>
       </div>
       <DeveloperVisual>
-        <div className="portrait-frame" onPointerMove={movePortrait} onPointerLeave={resetPortrait}>
-          <img
-            {...portrait}
-            width="900"
-            height="1125"
-            alt="Chandra Sekhar Pinninti"
-            fetchPriority="high"
-          />
-          {interactive && (
-            <div className="portrait-lens" aria-hidden="true">
-              <div className="portrait-exposure">
-                <img {...portrait} width="900" height="1125" alt="" />
-              </div>
-              <div className="lens-reticle" />
-            </div>
-          )}
-        </div>
+        <ThemedPortrait priority />
       </DeveloperVisual>
     </div>
   )
