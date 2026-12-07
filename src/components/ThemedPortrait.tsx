@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
 import { useExperience } from '../experience/controller'
 import './themed-portrait.css'
+import PortraitBlink from './PortraitBlink'
 
 export const portraitSrc = '/portraits/chandra-white-shirt.png'
 const looks = ['studio', 'rim', 'duotone', 'silver'] as const
@@ -42,6 +43,7 @@ export default function ThemedPortrait({
         fetchPriority={priority ? 'high' : 'auto'}
         draggable={false}
       />
+      {automatic && src === portraitSrc && <PortraitBlink cover={priority} />}
       <span className="portrait-light" aria-hidden="true" />
       <button
         className="portrait-cycle"

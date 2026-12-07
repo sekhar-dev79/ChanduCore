@@ -54,6 +54,15 @@
   mask-image: none;
   transition: filter 0.48s ease;
 }
+.theme-portrait > svg.portrait-blink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: var(--photo-filter);
+  transition: filter 0.48s ease;
+}
 .portrait-light,
 .portrait-cycle {
   position: absolute;
