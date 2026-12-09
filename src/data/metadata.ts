@@ -4,6 +4,10 @@ import { articles, experiments } from './editorial'
 import { profile } from './profile'
 type Meta = { title: string; description: string; software?: string; platform?: string }
 export const routesMeta: Record<string, Meta> = {
+  '/3d': {
+    title: 'CHANDU WORLD — An Interactive Developer Experience',
+    description: 'Explore Chandra Sekhar Pinninti’s projects, technical skills, career and creative work in a 3D developer studio.',
+  },
   '/': {
     title: 'Chandra Sekhar Pinninti | Software Engineer & Full Stack Developer | itschandu.dev',
     description:

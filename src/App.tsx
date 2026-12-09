@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
-import { ArrowUp, ChevronRight, Download, Menu, Palette, Search, Terminal } from 'lucide-react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { ArrowUp, Box, ChevronRight, Download, Menu, Palette, Search, Terminal } from 'lucide-react'
 import { MotionConfig } from 'framer-motion'
 import { Brand } from './components/Brand'
 import DeveloperTools from './components/DeveloperTools'
@@ -28,20 +28,43 @@ const Studio = lazy(() => import('./pages/Creative').then((m) => ({ default: m.S
 const Insights = lazy(() => import('./pages/Creative').then((m) => ({ default: m.InsightsPage })))
 const NotFound = lazy(() => import('./pages/Creative').then((m) => ({ default: m.NotFound })))
 const Contact = lazy(() => import('./pages/Contact'))
+const World = lazy(() => import('./world/World'))
 const positions = new Map<string, number>()
+function rememberClassic(key: string) {
+  positions.set(key, window.scrollY)
+  try {
+    sessionStorage.setItem('cw-return', JSON.stringify({ key, path: location.href, top: window.scrollY }))
+  } catch {
+    // The in-memory position still works when session storage is disabled.
+  }
+}
+function classicReturn(key: string) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('cw-return') || 'null')
+    if (saved?.key === key && saved.path === location.href && Number.isFinite(saved.top)) {
+      sessionStorage.removeItem('cw-return')
+      return saved.top as number
+    }
+  } catch {
+    // Fall through to normal history restoration.
+  }
+}
 function RouteEffects() {
   const loc = useLocation(),
     action = useNavigationType(),
     previous = useRef({ key: loc.key, path: loc.pathname })
-  useEffect(() => {
+  useLayoutEffect(() => {
     const key = loc.key
     history.scrollRestoration = 'manual'
+    // Capture before the outgoing page's scroll reset can fire on the new route.
+    const returning = action === 'POP' ? classicReturn(key) : undefined
+    const top = returning ?? positions.get(key) ?? 0
     const id = window.requestAnimationFrame(() => {
-      if (loc.hash) {
+      if (loc.hash && returning === undefined) {
         document.getElementById(loc.hash.slice(1))?.scrollIntoView()
       } else if (previous.current.path !== loc.pathname || action === 'POP') {
         window.scrollTo({
-          top: action === 'POP' ? (positions.get(key) ?? 0) : 0,
+          top: action === 'POP' ? top : 0,
           behavior: 'instant',
         })
       }
@@ -107,6 +130,37 @@ function RouteEffects() {
   return null
 }
 export default function App() {
+  return (
+    <Routes>
+      <Route path="/3d" element={<ImmersiveRoute />} />
+      <Route path="*" element={<Classic />} />
+    </Routes>
+  )
+}
+
+function ImmersiveRoute() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => {
+    document.documentElement.classList.add('repeat')
+  }, [])
+  return (
+    <main className="world-shell" tabIndex={-1}>
+      <RouteEffects />
+      <button className="world-return" onClick={() => {
+        if (location.state?.fromClassic && history.state?.idx > 0) navigate(-1)
+        else navigate('/', { replace: true })
+      }}>← Classic View</button>
+      <Boundary>
+        <Suspense fallback={<div role="status">Loading Chandu World…</div>}>
+          <World />
+        </Suspense>
+      </Boundary>
+    </main>
+  )
+}
+
+function Classic() {
   const location = useLocation(),
     [theme, setTheme] = useState<Theme>(storedTheme),
     [tool, setTool] = useState<Tool | null>(null)
@@ -178,6 +232,14 @@ export default function App() {
             ))}
           </nav>
           <div className="header-actions">
+            <Link className="world-link" to="/3d" state={{ fromClassic: true }}
+              onClick={(event) => {
+                if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
+                  rememberClassic(location.key)
+              }}
+              aria-label="Explore 3D Mode">
+              <Box size={17} aria-hidden /> <span>3D<span> Mode</span></span>
+            </Link>
             <button
               className="icon-control"
               aria-label="Choose theme"
