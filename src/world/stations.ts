@@ -8,15 +8,15 @@ export const stops: Stop[] = [
   {
     object: 'At the window',
     section: about,
-    eye: [-1.45, 1.52, 2.85],
-    look: [-2.1, 1.51, -2.5],
-    fov: 49,
+    eye: [-4.82, 2.14, 2.93],
+    look: [-0.83, 1.43, -2.5],
+    fov: 67,
   },
   {
     object: 'Meet Chandra',
     section: about,
-    eye: [-1.4, 1.86, -0.76],
-    look: [-2.5, 1.82, -2.92],
+    eye: [-1.4, 1.49, -0.76],
+    look: [-2.5, 1.43, -2.92],
     fov: 36,
   },
   {

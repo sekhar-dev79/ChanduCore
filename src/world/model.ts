@@ -3,9 +3,13 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { projects } from '../data/catalogue'
 import { employment, education, profile, skills } from '../data/profile'
 import { brands } from '../data/site'
+import { coast } from './coast'
+import { makeLibrary } from './library'
 import { character } from './portrait'
 import type { Point } from './stations'
 import artwork from '../assets/intro/geometry.webp'
+import goldPortrait from '../assets/intro/gold.webp'
+import peachPortrait from '../assets/intro/peach.webp'
 
 function paint(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas')
@@ -242,7 +246,8 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
   box(-2.64, 0.49, -4.01, 6.86, 0.085, 0.33, oak)
   for (const x of [-6, -4.32, -2.65, -0.98, 0.79]) box(x, 2.16, -4.07, 0.052, 3.39, 0.1, charcoal)
   box(-2.64, 3.27, -4.075, 6.86, 0.038, 0.06, charcoal)
-  plane(image('/room/dusk.webp'), -2.6, 3.07, -11.6, 29.5, 9.83, [0, 0, 0], true)
+  const ocean = coast(image('/room/evening-tide.webp'))
+  room.add(ocean.mesh)
   for (const side of [-1, 1])
     for (let i = 0; i < 13; i++) {
       const x = (side < 0 ? -5.99 : 0.78) - side * i * 0.043
@@ -256,6 +261,20 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
   for (let i = 0; i < 28; i++) box(-6 + i * 0.46, 4.16, 0, 0.089, 0.075, 8.25, oak)
   for (const z of [-3.96, 3.98]) box(0, 0.105, z, 12, 0.19, 0.07, oak)
   for (const x of [-5.98, 5.98]) box(x, 0.105, 0, 0.07, 0.19, 8, oak)
+  group(1, -5.92, 0.65, Math.PI / 2)
+  const galleryWall = parent
+  const gallery = [artwork, goldPortrait, peachPortrait].map((src, i) => {
+    parent = new T.Group()
+    parent.userData.frame = i + 1
+    galleryWall.add(parent)
+    const x = (i - 1) * 1.14
+    box(x, 1.97, 0, 0.89, 1.23, 0.075, oak)
+    box(x, 1.97, 0.044, 0.82, 1.16, 0.025, linen)
+    const print = plane(image(src), x, 1.97, 0.061, 0.73, 1.03)
+    print.userData.frame = i + 1
+    return print
+  })
+  parent = room
   const rug = paint(640, 384, (c) => {
     c.fillStyle = '#a89a81'
     c.fillRect(0, 0, 640, 384)
@@ -275,8 +294,27 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
   plant(-5.45, -2.88, 1.32)
   plant(5.42, 1.28, 0.82)
   group(1, -2.53, -2.93)
-  const actor = character(loader, refresh)
+  const faceMap = image('/portraits/chandra-white-shirt.png')
+  const actor = character(faceMap)
   parent.add(actor.person)
+  // A low coffee table keeps the café setting legible from across the room.
+  cyl(-0.77, 0.54, -0.06, 0.57, 0.045, oak)
+  for (let i = 0; i < 3; i++) {
+    const angle = (i * Math.PI * 2) / 3
+    rod(
+      [-0.77 + 0.18 * Math.cos(angle), 0.025, -0.06 + 0.18 * Math.sin(angle)],
+      [-0.77 + 0.11 * Math.cos(angle), 0.53, -0.06 + 0.11 * Math.sin(angle)],
+      0.021,
+      bronze,
+    )
+  }
+  cyl(-0.82, 0.569, -0.04, 0.21, 0.016, linen)
+  cyl(-0.73, 0.675, -0.12, 0.115, 0.215, charcoal)
+  cyl(-0.73, 0.788, -0.12, 0.129, 0.017, bronze)
+  cyl(-0.73, 0.81, -0.12, 0.025, 0.03, bronze)
+  rod([-0.662, 0.73, -0.12], [-0.614, 0.72, -0.12], 0.01, bronze)
+  rod([-0.614, 0.72, -0.12], [-0.615, 0.63, -0.12], 0.01, bronze)
+  rod([-0.615, 0.63, -0.12], [-0.663, 0.62, -0.12], 0.01, bronze)
   // Contact shadows ground the furniture and character in diffuse window light.
   const ao = paint(64, 64, (c) => {
     const g = c.createRadialGradient(32, 32, 2, 32, 32, 32)
@@ -330,8 +368,15 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
   piece(sphere, [0.735, 0.929, 0.22], [0.115, 0.085, 0.19], charcoal)
   cyl(0.99, 1.034, -0.05, 0.17, 0.29, '#e9cead')
   cyl(0.99, 1.183, -0.05, 0.15, 0.009, '#493126')
+  const desk = parent
+  parent = new T.Group()
+  parent.userData.stop = 1
+  desk.add(parent)
   box(-1.09, 1.155, -0.18, 0.37, 0.53, 0.055, bronze)
-  plane(image('/portraits/square.webp'), -1.09, 1.155, -0.148, 0.32, 0.47)
+  box(-1.09, 1.155, -0.151, 0.324, 0.475, 0.003, '#8d9c8b')
+  const photo = plane(faceMap, -1.09, 1.155, -0.148, 0.32, 0.47)
+  photo.material.alphaTest = 0.15
+  parent = desk
   for (const x of [-0.24, 0.24])
     for (const z of [0.87, 1.28]) box(x, 0.22, z, 0.055, 0.44, 0.055, oak)
   cushion(0, 0.48, 1.08, 0.66, 0.13, 0.62, green)
@@ -340,56 +385,8 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
   shade(2.76, 1.52)
   box(0, 1.53, -0.29, 2.47, 2.98, 0.09, '#4c3a2d')
   for (const x of [-1.24, 1.24]) box(x, 1.55, 0, 0.11, 3.08, 0.69, oak)
-  const bookColors = ['#334f54', '#cbab84', '#975747', '#444354', '#70826a', '#e0d2b6', '#34465a']
-  for (let level = 0; level < 5; level++) {
-    const y = 0.63 + level * 0.59
-    box(0, y, 0, 2.55, 0.087, 0.7, oak)
-    if (level === 4) break
-    const titles = [
-      'Full stack',
-      'Engineering',
-      'Qt / C++',
-      'Education',
-      'TypeScript',
-      'React',
-      'Desktop',
-      'Databases',
-    ]
-    for (let j = 0; j < 13; j++) {
-      const x = -1.07 + j * 0.169,
-        h = 0.32 + random() * 0.17
-      const color = bookColors[(j + level * 3) % 7]
-      if (j > 8 && level % 2 === 0) {
-        if (j === 9)
-          for (let b = 0; b < 4; b++) {
-            box(x + 0.2, y + 0.074 + b * 0.072, 0.03, 0.51, 0.055, 0.39, linen)
-            box(
-              x + 0.2,
-              y + 0.108 + b * 0.072,
-              0.03,
-              0.53,
-              0.014,
-              0.41,
-              bookColors[(level + b) % 7],
-            )
-          }
-        continue
-      }
-      box(x, y + 0.044 + h / 2, 0.042, 0.14, h, 0.42, color)
-      box(x, y + h + 0.045, 0.039, 0.11, 0.008, 0.38, linen)
-      if (j % 2 === 0)
-        plane(
-          sign(titles[(j + level) % titles.length], color, '#ead6a3', 220, 48),
-          x,
-          y + 0.06 + h * 0.5,
-          0.256,
-          0.23,
-          0.055,
-          [0, 0, Math.PI / 2],
-        )
-      for (const off of [0.1, h - 0.045]) box(x, y + off, 0.257, 0.105, 0.012, 0.009, bronze)
-    }
-  }
+  for (let row = 0; row < 5; row++) box(0, 0.63 + row * 0.59, 0, 2.55, 0.087, 0.7, oak)
+  const books = makeLibrary(parent, sign)
   const bookLight = new T.PointLight('#ffd7a1', 2.2, 3.4)
   bookLight.position.set(0.8, 2.85, 1.24)
   parent.add(bookLight)
@@ -432,7 +429,7 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
     c.fillText(skills['Programming languages'].slice(0, 5).join('  /  '), 60, 457, 898)
   })
   box(0, 2.04, 0, 3.55, 2.04, 0.13, oak)
-  plane(chalk, 0, 2.04, 0.073, 3.39, 1.88)
+  const board = plane(chalk, 0, 2.04, 0.073, 3.39, 1.88)
   box(0, 1.0, 0.14, 3.59, 0.08, 0.27, oak)
   box(-0.84, 1.063, 0.21, 0.24, 0.046, 0.05, linen)
   // A low sofa and a reading lamp occupy the corner between the board and the résumé.
@@ -488,7 +485,7 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
       -0.17 + i * 0.08,
       0,
     ])
-  plane(paper, 0.065, 0.67, 0.04, 0.53, 0.68, [-Math.PI / 2, 0, -0.012])
+  const resume = plane(paper, 0.065, 0.67, 0.04, 0.53, 0.68, [-Math.PI / 2, 0, -0.012])
   box(-0.29, 0.69, 0.11, 0.028, 0.03, 0.39, charcoal, [0, 0.32, 0])
   group(5, 3.88, 3.43)
   cyl(0, 0.07, 0, 0.52, 0.14, bronze)
@@ -510,6 +507,9 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
   group(6, -0.54, 3.97, Math.PI)
   box(0, 2.02, 0, 3.32, 1.87, 0.12, oak)
   box(0, 2.02, 0.068, 3.18, 1.72, 0.039, '#aa8161')
+  const pinSurface = new T.Object3D()
+  pinSurface.position.set(0, 2.02, 0.14)
+  parent.add(pinSurface)
   const cardColors = ['#eed8b7', '#c6d1b6', '#e8c8aa']
   brands.forEach((brand, i) => {
     const x = -0.99 + i * 0.89,
@@ -576,6 +576,16 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
     c.textAlign = 'center'
     c.fillText('HYDERABAD', 0, 72)
   })
+  const address = plane(
+    sign('Correspondence', '#f7e6c2', '#43493f', 440, 230),
+    0.6,
+    1.173,
+    0.02,
+    0.47,
+    0.34,
+    [-0.28, 0, 0],
+  )
+  box(0.6, 1.0, 0.01, 0.51, 0.035, 0.15, oak)
   const dial = new T.Mesh(
     new T.CircleGeometry(0.48, 64),
     new T.MeshStandardMaterial({ map: clockFace }),
@@ -619,9 +629,29 @@ export function buildRoom(scene: T.Scene, refresh: () => void) {
   )
   const covers = new Map<number, T.Texture>()
   covers.set(0, screen.material.map!)
+  const surfaces = [
+    { node: photo, w: 0.32, h: 0.47 },
+    { node: photo, w: 0.32, h: 0.47 },
+    { node: screen, w: 1.56, h: 0.844 },
+    { node: books[0].surface, w: 0.36, h: 0.438 },
+    { node: board, w: 3.39, h: 1.88 },
+    { node: resume, w: 0.53, h: 0.68 },
+    { node: pinSurface, w: 3.14, h: 1.7 },
+    { node: address, w: 0.47, h: 0.34 },
+  ]
   return {
     room,
-    update(progress: number, time: number) {
+    surface(stop: number, book: number) {
+      if (stop === 1 && book > 0) return { node: gallery[book - 1], w: 0.73, h: 1.03 }
+      return stop === 3 ? { node: books[book].surface, w: 0.36, h: 0.438 } : surfaces[stop]
+    },
+    update(progress: number, time: number, selected: number, volume: number, amount: number) {
+      ocean.update(time)
+      books.forEach((b, i) => b.animate(selected === 3 && i === volume ? amount : 0))
+      const lift = selected === 5 ? amount : 0
+      resume.position.y = 0.67 + lift * (0.78 + Math.sin(time * 1.3) * 0.014)
+      resume.rotation.x = -Math.PI / 2 + lift * 1.52
+      resume.position.z = 0.04 + lift * 0.19
       actor.pose(progress, time)
       const now = new Date(Date.now() + 330 * 60000)
       const m = now.getUTCMinutes() + now.getUTCSeconds() / 60

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { ArrowDown, ArrowUpRight, EllipsisVertical, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Compass, EllipsisVertical, X } from 'lucide-react'
+import { volumes } from './library'
 import { useExperience } from '../experience/controller'
 import { profile } from '../data/profile'
 import Directory from './Directory'
@@ -19,6 +20,8 @@ export default function World() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'offline'>('loading')
   const [menu, setMenu] = useState(false),
     [project, setProject] = useState(0)
+  const [free, setFree] = useState(false),
+    [detail, setDetail] = useState(0)
   const reduced = useReducedMotion(),
     minimal = useExperience((s) => s.minimal) || !!reduced
   const travel = useCallback(
@@ -30,16 +33,15 @@ export default function World() {
           behavior: minimal || instant ? 'instant' : 'smooth',
         })
       setMenu(false)
+      setFree(false)
     },
     [minimal],
   )
-  const open = useCallback(
-    (index: number) => {
-      travel(index, true)
-      setOpened(index)
-    },
-    [travel],
-  )
+  const open = useCallback((index: number, item = 0) => {
+    setDetail(item)
+    setMenu(false)
+    setOpened(index)
+  }, [])
   const close = useCallback(() => {
     setOpened(null)
     requestAnimationFrame(() => caption.current?.focus({ preventScroll: true }))
@@ -78,9 +80,14 @@ export default function World() {
     }
   }, [minimal, open, sync])
   useEffect(() => {
-    studio.current?.panel(opened !== null)
+    studio.current?.panel(opened, detail)
+  }, [opened, detail, status])
+  useEffect(() => {
     if (opened !== null) closeControl.current?.focus()
   }, [opened, status])
+  useEffect(() => {
+    studio.current?.explore(free)
+  }, [free, status])
   useEffect(() => {
     studio.current?.showProject(project)
   }, [project, status])
@@ -92,6 +99,11 @@ export default function World() {
         return
       }
       if (opened !== null || e.ctrlKey || e.altKey || e.metaKey || status !== 'ready') return
+      if (free && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault()
+        studio.current?.turn(e.key === 'ArrowRight' ? 1 : -1)
+        return
+      }
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
         e.preventDefault()
         travel(Math.min(stops.length - 1, active + 1))
@@ -107,7 +119,7 @@ export default function World() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [active, opened, status, travel, close])
+  }, [active, opened, status, travel, close, free])
   const current = stops[active],
     section = opened === null ? null : stops[opened].section
   return (
@@ -115,7 +127,10 @@ export default function World() {
       <div
         ref={rail}
         className="cw-scroll"
-        onScroll={sync}
+        onScroll={() => {
+          sync()
+          setFree(false)
+        }}
         aria-label="Scroll through the room"
         tabIndex={opened === null ? 0 : -1}
       >
@@ -125,19 +140,24 @@ export default function World() {
             <>
               <div className="cw-caption" key={active}>
                 <p>{active === 0 ? profile.location : current.section.name}</p>
-                <button ref={caption} onClick={() => open(active === 0 ? 1 : active)}>
-                  {active < 2 ? profile.name : current.object}
+                <button
+                  ref={caption}
+                  onClick={() => (free ? setFree(false) : open(active === 0 ? 1 : active))}
+                >
+                  {free ? 'Back to the guided tour' : active < 2 ? profile.name : current.object}
                   <ArrowUpRight size={19} />
                 </button>
                 <span>
-                  {active === 0
-                    ? 'Scroll to walk through the room'
-                    : active === 1
-                      ? profile.role
-                      : 'Tap to explore'}
+                  {free
+                    ? 'Drag to look around · Tap the floor to move'
+                    : active === 0
+                      ? 'Scroll to walk through the room'
+                      : active === 1
+                        ? profile.role
+                        : 'Tap to explore'}
                 </span>
               </div>
-              {active === 0 && (
+              {active === 0 && !free && (
                 <button
                   className="cw-scroll-cue"
                   onClick={() => travel(1)}
@@ -152,7 +172,7 @@ export default function World() {
         <div style={{ height: (stops.length - 1) * 100 + '%' }} aria-hidden="true" />
       </div>
       <div className="cw-brand">
-        <img src="/logos/favicon.svg?v=4" alt="" width="36" height="36" />
+        <img src="/logos/favicon.svg?v=5" alt="" width="36" height="36" />
         <h1>Chandu World</h1>
       </div>
       {status === 'loading' && (
@@ -173,6 +193,10 @@ export default function World() {
       )}
       {status === 'ready' && !section && (
         <>
+          <button className="cw-explore" aria-pressed={free} onClick={() => setFree(!free)}>
+            <Compass size={17} />
+            {free ? 'Return to tour' : 'Full room'}
+          </button>
           <nav className="cw-index" aria-label="Room views" data-expanded={menu}>
             <button
               className="cw-index-toggle"
@@ -199,17 +223,42 @@ export default function World() {
         </>
       )}
       {section && (
-        <aside key={section.id} className="cw-panel" aria-label={section.name}>
-          <div className="cw-title">
-            <h2>{section.name}</h2>
-            <button ref={closeControl} aria-label="Back to room" onClick={close}>
-              <X />
-            </button>
-          </div>
-          <div className="cw-copy">
-            <Directory station={section} project={project} setProject={setProject} />
-          </div>
-        </aside>
+        <>
+          {status === 'ready' && <div className="cw-defocus" aria-hidden="true" />}
+          <aside
+            key={section.id}
+            data-material={section.id}
+            className="cw-panel"
+            aria-label={section.name}
+          >
+            <div className="cw-title">
+              <h2>{section.name}</h2>
+              <button ref={closeControl} aria-label="Back to room" onClick={close}>
+                <X />
+              </button>
+            </div>
+            <div className="cw-copy">
+              {section.id === 'career' && status === 'ready' && (
+                <label className="cw-select">
+                  Volume
+                  <select value={detail} onChange={(e) => setDetail(Number(e.target.value))}>
+                    {volumes.map((v, i) => (
+                      <option key={v.title} value={i}>
+                        {v.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <Directory
+                station={section}
+                project={project}
+                setProject={setProject}
+                volume={section.id === 'career' && status === 'ready' ? detail : undefined}
+              />
+            </div>
+          </aside>
+        </>
       )}
     </div>
   )

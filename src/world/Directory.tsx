@@ -13,6 +13,7 @@ import {
 } from '../data/profile'
 import { brands } from '../data/site'
 import type { Station } from './stations'
+import { volumes } from './library'
 
 function Projects({ index, change }: { index: number; change: (index: number) => void }) {
   const item = projects[index]
@@ -94,10 +95,12 @@ export default function Directory({
   station,
   project,
   setProject,
+  volume,
 }: {
   station: Station
   project: number
   setProject: (index: number) => void
+  volume?: number
 }) {
   const [expanded, setExpanded] = useState(false)
   switch (station.id) {
@@ -109,6 +112,28 @@ export default function Directory({
             {profile.role} · {profile.location}
           </p>
           <Resume />
+          <section>
+            <h3>Experience</h3>
+            <p>
+              {employment.role} · {employment.company}
+            </p>
+            <p>
+              {formatMonth(employment.start)} –{' '}
+              {employment.end ? formatMonth(employment.end) : 'Present'}
+            </p>
+          </section>
+          <section>
+            <h3>Education</h3>
+            {education.map((e) => (
+              <p key={e.title}>
+                {e.title} · {e.institution}
+              </p>
+            ))}
+          </section>
+          <section>
+            <h3>Technical skills</h3>
+            <p>{Object.values(skills).flat().join(' · ')}</p>
+          </section>
           <a href="/resume" target="_blank" rel="noreferrer">
             Open résumé center <ArrowUpRight />
           </a>
@@ -149,6 +174,18 @@ export default function Directory({
         </>
       )
     case 'career':
+      if (volume !== undefined) {
+        const entry = volumes[volume]
+        return (
+          <>
+            <h3>{entry.title}</h3>
+            <p className="cw-tags">{entry.subtitle}</p>
+            {entry.lines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </>
+        )
+      }
       return (
         <>
           <h3>

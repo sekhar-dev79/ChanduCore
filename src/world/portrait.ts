@@ -25,15 +25,16 @@ function form(rings: Ring[], segments = 48) {
   return g
 }
 
-export function character(loader: T.TextureLoader, refresh: () => void) {
+export function character(faceMap: T.Texture) {
   const person = new T.Group()
-  const faceMap = loader.load('/portraits/chandra-white-shirt.png', refresh)
-  faceMap.colorSpace = T.SRGBColorSpace
   const cotton = new T.MeshStandardMaterial({ color: '#dddcd4', roughness: 0.94 })
   const denim = new T.MeshStandardMaterial({ color: '#273e4e', roughness: 0.92 })
   const skin = new T.MeshStandardMaterial({ color: '#bd8060', roughness: 0.82 })
   const leather = new T.MeshStandardMaterial({ color: '#382c2b', roughness: 0.58 })
   const seam = new T.MeshStandardMaterial({ color: '#a6a69e' })
+  const walnut = new T.MeshStandardMaterial({ color: '#73523b', roughness: 0.61 })
+  const upholstery = new T.MeshStandardMaterial({ color: '#385650', roughness: 0.88 })
+  const ceramic = new T.MeshStandardMaterial({ color: '#bf7952', roughness: 0.27 })
   const steel = new T.MeshStandardMaterial({ color: '#758685', metalness: 0.62, roughness: 0.33 })
   function add(g: T.BufferGeometry, m: T.Material, p: Point, parent = person) {
     const mesh = new T.Mesh(g, m)
@@ -86,23 +87,12 @@ export function character(loader: T.TextureLoader, refresh: () => void) {
     [0, 1.6, 0],
   )
   for (const side of [-1, 1]) {
-    const leg = add(
-      form([
-        [0.08, 0.072, 0.084],
-        [0.16, 0.078, 0.082],
-        [0.24, 0.074, 0.079],
-        [0.44, 0.09, 0.093],
-        [0.54, 0.087, 0.103],
-        [0.74, 0.105, 0.122],
-        [0.94, 0.118, 0.135],
-        [1.005, 0.106, 0.128],
-      ]),
-      denim,
-      [side * 0.116, 0, side * 0.029],
-    )
-    leg.rotation.z = side * 0.033
-    oval([side * 0.131, 0.081, 0.075 + side * 0.029], [0.09, 0.072, 0.165], leather)
-    oval([side * 0.131, 0.038, 0.075 + side * 0.029], [0.095, 0.03, 0.167], seam)
+    // Seat height is 0.52 m after the whole figure is lowered.
+    oval([side * 0.144, 0.955, 0.22], [0.118, 0.126, 0.311], denim)
+    oval([side * 0.145, 0.72, 0.442], [0.089, 0.246, 0.092], denim)
+    oval([side * 0.145, 0.498, 0.463], [0.078, 0.128, 0.084], denim)
+    oval([side * 0.145, 0.453, 0.519], [0.089, 0.065, 0.151], leather)
+    oval([side * 0.145, 0.414, 0.519], [0.093, 0.024, 0.155], seam)
     const arm = add(
       form([
         [0, 0.058, 0.056],
@@ -122,19 +112,18 @@ export function character(loader: T.TextureLoader, refresh: () => void) {
       0.038,
     ])
     cuff.rotation.z = side * 0.17
-    const forearm = add(
-      form([
-        [0, 0.044, 0.039],
-        [0.065, 0.05, 0.047],
-        [0.165, 0.055, 0.06],
-        [0.225, 0.059, 0.061],
-      ]),
+    const elbow = new T.Vector3(side * 0.306, 1.08, 0.04)
+    const wrist = new T.Vector3(side * 0.235, side > 0 ? 1.21 : 1.02, 0.31)
+    const forearm = oval(
+      elbow.clone().lerp(wrist, 0.5).toArray(),
+      [0.056, elbow.distanceTo(wrist) * 0.59, 0.058],
       skin,
-      [side * 0.307, 0.847, 0.067],
     )
-    forearm.rotation.x = -0.14
-    oval([side * 0.309, 0.825, 0.084], [0.047, 0.083, 0.038], skin)
-    oval([side * 0.275, 0.842, 0.108], [0.018, 0.047, 0.02], skin)
+    forearm.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 1, 0),
+      wrist.clone().sub(elbow).normalize(),
+    )
+    oval(wrist.toArray(), [0.053, 0.055, 0.067], skin)
     const collar = new T.BufferGeometry()
     collar.setAttribute(
       'position',
@@ -165,8 +154,45 @@ export function character(loader: T.TextureLoader, refresh: () => void) {
     collar.computeVertexNormals()
     add(collar, new T.MeshStandardMaterial({ color: '#f2eee6', side: T.DoubleSide }), [0, 0, 0])
   }
-  oval([-0.308, 0.906, 0.062], [0.059, 0.025, 0.054], leather)
-  oval([-0.352, 0.91, 0.073], [0.015, 0.028, 0.028], steel)
+  const mug = add(new T.CylinderGeometry(0.075, 0.062, 0.139, 48), ceramic, [0.173, 1.248, 0.351])
+  add(new T.CylinderGeometry(0.066, 0.066, 0.004, 40), leather, [0.173, 1.318, 0.351])
+  const handle = add(new T.TorusGeometry(0.044, 0.012, 10, 28), ceramic, [0.247, 1.258, 0.351])
+  handle.scale.x = 0.8
+  mug.receiveShadow = true
+  const steam = [0, 1].map((i) => {
+    const curve = new T.CatmullRomCurve3(
+      Array.from(
+        { length: 9 },
+        (_, j) =>
+          new T.Vector3(0.012 * Math.sin(j * 0.9 + i), j * 0.018, 0.009 * Math.cos(j * 0.76 + i)),
+      ),
+    )
+    return add(
+      new T.TubeGeometry(curve, 16, 0.0022, 4, false),
+      new T.MeshBasicMaterial({
+        color: '#fff2e1',
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+      }),
+      [0.167 + i * 0.025, 1.325, 0.353],
+    )
+  })
+  oval([-0.243, 1.029, 0.285], [0.057, 0.043, 0.041], steel)
+  oval([0, 0.855, 0.096], [0.376, 0.087, 0.36], upholstery)
+  const back = oval([0, 1.09, -0.205], [0.369, 0.286, 0.092], upholstery)
+  back.rotation.x = -0.14
+  for (const side of [-1, 1]) {
+    for (const z of [-0.15, 0.31]) {
+      const leg = add(new T.CylinderGeometry(0.023, 0.033, 0.46, 14), walnut, [
+        side * 0.26,
+        0.615,
+        z,
+      ])
+      leg.rotation.z = side * -0.07
+    }
+  }
+  person.position.y = -0.392
   const head = new T.Group()
   head.position.set(0, 1.705, 0)
   chest.add(head)
@@ -223,6 +249,11 @@ export function character(loader: T.TextureLoader, refresh: () => void) {
   return {
     person,
     pose(progress: number, time: number) {
+      steam.forEach((strand, i) => {
+        strand.rotation.y = time * 0.65 + i
+        strand.scale.y = 0.91 + 0.1 * Math.sin(time * 1.27 + i)
+        strand.castShadow = false
+      })
       const turn = T.MathUtils.smootherstep(progress, 0, 1)
       person.rotation.y = Math.PI + turn * 2.82
       head.rotation.y = 0.15 + turn * 0.23
