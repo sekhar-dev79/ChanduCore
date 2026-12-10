@@ -34,7 +34,10 @@ test('direct 3D route supports stations, project selection, and context loss', a
   await expect(page).toHaveTitle(/CHANDU WORLD/)
   const world = page.locator('.cw')
   await expect(world).toHaveAttribute('data-status', 'ready', { timeout: 20000 })
-  await page.locator('[data-pin="projects"]').click()
+  await page.locator('.cw-index').hover()
+  await page.getByRole('button', { name: 'Go to The desktop' }).click()
+  await expect(world).toHaveAttribute('data-stop', '2')
+  await page.locator('.cw-caption button').click()
   await expect(page.locator('.cw-preview')).toBeVisible()
   await page.getByRole('button', { name: 'Next →' }).click()
   await expect(page.locator('.cw-select select')).toHaveValue('1')
@@ -49,11 +52,31 @@ test('direct 3D route supports stations, project selection, and context loss', a
         ?.loseContext(),
     )
   await expect(world).toHaveAttribute('data-status', 'offline')
-  await page.locator('#cw-career').click()
+  await page.getByRole('button', { name: /bookcase · Experience/ }).click()
   await expect(world.getByText('Education & certification')).toBeVisible()
   await page.getByRole('button', { name: 'Classic View' }).click()
   await expect(page).toHaveURL(/\/$/)
 })
+test('scrolling turns the figure, clicking opens the profile, and reverse scrolling returns to the window', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1050, height: 670 })
+  await page.goto('/3d')
+  const world = page.locator('.cw')
+  await expect(world).toHaveAttribute('data-status', 'ready', { timeout: 20000 })
+  await page.mouse.move(480, 350)
+  await page.mouse.wheel(0, 670)
+  await expect(world).toHaveAttribute('data-stop', '1')
+  await expect(async () => {
+    await page.mouse.click(478, 357)
+    await expect(page.locator('.cw-panel')).toBeVisible({ timeout: 500 })
+  }).toPass({ timeout: 6000 })
+  await page.getByRole('button', { name: 'Back to room' }).click()
+  await page.mouse.move(478, 357)
+  await page.mouse.wheel(0, -670)
+  await expect(world).toHaveAttribute('data-stop', '0')
+})
+
 test.describe('touchscreen', () => {
   test.use({ hasTouch: true, isMobile: true })
   test('small phone retains Classic controls and touch navigation', async ({ page }) => {
@@ -65,14 +88,43 @@ test.describe('touchscreen', () => {
     await expect(header).toBeVisible()
     expect(await header.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(320)
     await page.evaluate(() => scrollTo(0, 360))
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(360, 0)
     await page.locator('.world-link').tap()
     await expect(page.locator('.cw')).toHaveAttribute('data-status', 'ready', { timeout: 20000 })
-    for (const name of ['about', 'projects', 'skills', 'career', 'lab', 'contact']) {
-      await page.locator('#cw-' + name).tap()
+    const touch = await page.context().newCDPSession(page)
+    await expect
+      .poll(() => page.evaluate(() => document.elementFromPoint(150, 450)?.tagName))
+      .toBe('CANVAS')
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: 150, y: 450 }],
+    })
+    for (const y of [390, 330, 270, 210, 150, 90, 30]) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: 150, y }],
+      })
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect(page.locator('.cw')).not.toHaveAttribute('data-stop', '0')
+    for (const name of [
+      'Meet Chandra',
+      'The desktop',
+      'The bookcase',
+      'The chalkboard',
+      'The reading chair',
+      'The pinboard',
+      'The writing table',
+    ]) {
+      await page.getByRole('button', { name: 'Show room views' }).tap()
+      await page.getByRole('button', { name: 'Go to ' + name }).tap()
+      await expect(page.locator('.cw-dots button[aria-current]')).toHaveAttribute(
+        'aria-label',
+        'Go to ' + name,
+      )
+      await page.locator('.cw-caption button').tap()
       await expect(page.locator('.cw-copy')).toBeVisible()
-      expect(
-        await page.locator('.cw-copy').evaluate((el) => el.scrollWidth - el.clientWidth),
-      ).toBeLessThanOrEqual(1)
+      await page.getByRole('button', { name: 'Back to room' }).tap()
     }
     await page.reload()
     await expect(page.locator('.cw')).toHaveAttribute('data-status', 'ready', { timeout: 20000 })

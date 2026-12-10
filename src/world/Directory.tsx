@@ -101,6 +101,19 @@ export default function Directory({
 }) {
   const [expanded, setExpanded] = useState(false)
   switch (station.id) {
+    case 'resume':
+      return (
+        <>
+          <h3>{profile.name}</h3>
+          <p>
+            {profile.role} · {profile.location}
+          </p>
+          <Resume />
+          <a href="/resume" target="_blank" rel="noreferrer">
+            Open résumé center <ArrowUpRight />
+          </a>
+        </>
+      )
     case 'about':
       return (
         <>

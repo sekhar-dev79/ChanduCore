@@ -59,6 +59,9 @@ function RouteEffects() {
     // Capture before the outgoing page's scroll reset can fire on the new route.
     const returning = action === 'POP' ? classicReturn(key) : undefined
     const top = returning ?? positions.get(key) ?? 0
+    // After a refresh in the room, the previous Classic route may still be loading.
+    let resize: ResizeObserver | undefined
+    const stopRestore = () => resize?.disconnect()
     const id = window.requestAnimationFrame(() => {
       if (loc.hash && returning === undefined) {
         document.getElementById(loc.hash.slice(1))?.scrollIntoView()
@@ -67,6 +70,14 @@ function RouteEffects() {
           top: action === 'POP' ? top : 0,
           behavior: 'instant',
         })
+        if (returning !== undefined && window.scrollY + 1 < returning) {
+          resize = new ResizeObserver(() => {
+            if (document.documentElement.scrollHeight - innerHeight + 1 < returning) return
+            window.scrollTo({ top: returning, behavior: 'instant' })
+            stopRestore()
+          })
+          resize.observe(document.body)
+        }
       }
       if (previous.current.path !== loc.pathname)
         document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
@@ -74,8 +85,13 @@ function RouteEffects() {
     })
     const save = () => positions.set(key, window.scrollY)
     window.addEventListener('scroll', save, { passive: true })
+    for (const event of ['wheel', 'touchstart', 'keydown'])
+      window.addEventListener(event, stopRestore, { passive: true })
     return () => {
       cancelAnimationFrame(id)
+      stopRestore()
+      for (const event of ['wheel', 'touchstart', 'keydown'])
+        window.removeEventListener(event, stopRestore)
       window.removeEventListener('scroll', save)
     }
   }, [loc.key, loc.hash, loc.pathname, action])
