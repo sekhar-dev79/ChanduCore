@@ -1,98 +1,80 @@
-import { useReducedMotion } from 'framer-motion'
-import type { PointerEvent } from 'react'
-import { useExperience } from '../experience/controller'
-import DeveloperVisual from './DeveloperVisual'
-import NameSparks from './NameSparks'
-import { experienceYears } from '../data/profile'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUpRight } from 'lucide-react'
-
+import { ArrowDown, ArrowUpRight, Github, Linkedin, Mail, MapPin } from 'lucide-react'
+import { profile, experienceYears } from '../data/profile'
 import ThemedPortrait from './ThemedPortrait'
 
-function moveType(event: PointerEvent<HTMLElement>) {
-  const glyphs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.name-glyph'))
-  const positions = glyphs.map((glyph) => {
-    const bounds = glyph.getBoundingClientRect()
-    const x = event.clientX - (bounds.left + bounds.width / 2)
-    const y = event.clientY - (bounds.top + bounds.height / 2)
-    const influence = Math.max(0, 1 - Math.hypot(x, y) / Math.max(70, bounds.height * 0.94))
-
-    return { influence, direction: Math.max(-1, Math.min(1, x / 60)) }
-  })
-
-  glyphs.forEach((glyph, index) => {
-    const { influence, direction } = positions[index]
-    glyph.style.setProperty('--glyph-energy', influence.toFixed(3))
-    glyph.style.setProperty('--glyph-direction', direction.toFixed(3))
-  })
-}
-
-function resetType(event: PointerEvent<HTMLElement>) {
-  for (const glyph of event.currentTarget.querySelectorAll<HTMLElement>('.name-glyph')) {
-    glyph.style.removeProperty('--glyph-energy')
-    glyph.style.removeProperty('--glyph-direction')
-  }
+function PortraitArt() {
+  return (
+    <div className="folio-print">
+      <div className="print-disc" aria-hidden="true" />
+      <svg className="print-orbit" viewBox="0 0 500 500" fill="none" aria-hidden="true">
+        <g transform="rotate(-31 250 250)" stroke="currentColor">
+          <ellipse cx="250" cy="250" rx="274" ry="112" opacity=".55" />
+          <circle cx="48" cy="174" r="5" fill="currentColor" />
+        </g>
+        <path fill="var(--accent)" d="M91 50Q94 87 128 90Q94 92 91 129Q88 92 54 90Q88 87 91 50Z" />
+        <path
+          fill="currentColor"
+          d="M444 280Q446 304 470 306Q446 308 444 332Q442 308 418 306Q442 304 444 280Z"
+        />
+        <circle cx="422" cy="72" r="4" fill="currentColor" />
+      </svg>
+      <ThemedPortrait priority />
+      <svg
+        className="print-script"
+        viewBox="0 0 290 112"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M84 37C131 -15 35 12 12 66C-5 107 78 70 116 22C136 -4 101 20 78 77C114 34 84 89 119 58M139 52C133 44 107 67 116 72C122 76 141 52 142 51C122 94 165 38 154 59L148 72C181 37 150 91 187 57M203 53C193 44 172 72 182 72C200 72 242 1 227 12C210 25 181 105 222 54C208 87 234 62 240 53C224 84 254 65 280 46" />
+        <path strokeWidth="2.5" d="M52 98Q149 81 262 86Q213 86 168 96" />
+      </svg>
+    </div>
+  )
 }
 
 export default function NamePortrait() {
-  const reduced = useReducedMotion()
-  const minimal = useExperience((state) => state.minimal)
-  const interactive = !minimal && !reduced
-
   return (
-    <div className="portrait-edition">
-      <div className="cover-title">
-        <div className="developer-name-frame">
-          {interactive && <NameSparks />}
-          <p
-            className="developer-name"
-            onPointerMove={(event) => {
-              if (interactive && event.pointerType !== 'touch') moveType(event)
-            }}
-            onPointerLeave={resetType}
-          >
-            {'Chandra Sekhar Pinninti'.split(' ').map((word, index) => (
-              <span className="name-word" key={word}>
-                <span className="hero-word">{word}</span>
-                {index < 2 ? ' ' : null}
-              </span>
-            ))}
-          </p>
-        </div>
-        <h1
-          aria-label="Software Developer"
-          onPointerMove={(event) => {
-            if (interactive && event.pointerType !== 'touch') moveType(event)
-          }}
-          onPointerLeave={resetType}
-        >
-          {['Software', 'Developer'].map((word, index) => (
-            <span className={'name-line name-line-' + index} key={word}>
-              <span className="hero-word">{word}</span>
-            </span>
-          ))}
+    <section className="folio-hero print-hero" aria-label="Introduction">
+      <div className="print-copy">
+        <div className="print-role">{profile.role}</div>
+        <h1 aria-label={profile.name}>
+          Chandra
+          <br />
+          Sekhar<span>.</span>
         </h1>
-        <p className="cover-statement">
-          I’ve spent {experienceYears()}+ years building software, from full-stack web apps
-          to Qt/C++ desktop tools and mobile apps.
+        <p>
+          I’m Chandra Sekhar Pinninti. For {experienceYears()}+ years, I’ve built software for the
+          web, desktop and Android with React, Qt/C++ and React Native.
         </p>
-        <ul className="developer-stack" aria-label="Core technologies">
-          {['React', 'TypeScript', 'Node.js', 'Qt/C++'].map((technology) => (
-            <li key={technology}>{technology}</li>
-          ))}
-        </ul>
-        <div className="developer-actions">
-          <a className="solid-action" href="#selected-work">
-            View projects <ArrowDown size={16} />
+        <div className="print-actions">
+          <a href="#selected-work">
+            View projects <ArrowDown size={17} />
           </a>
-          <Link className="bare-action" to="/resume">
-            Résumé <ArrowUpRight size={15} />
+          <Link to="/contact">
+            Get in touch <ArrowUpRight size={17} />
           </Link>
         </div>
+        <div className="print-social">
+          <a href={profile.github} aria-label="GitHub">
+            <Github />
+          </a>
+          <a href={profile.linkedin} aria-label="LinkedIn">
+            <Linkedin />
+          </a>
+          <a href={'mailto:' + profile.email} aria-label="Email Chandra">
+            <Mail />
+          </a>
+          <span>
+            <MapPin size={15} /> Hyderabad, India
+          </span>
+        </div>
       </div>
-      <DeveloperVisual>
-        <ThemedPortrait priority />
-      </DeveloperVisual>
-    </div>
+      <PortraitArt />
+    </section>
   )
 }
