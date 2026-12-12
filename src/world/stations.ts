@@ -1,64 +1,74 @@
+import { projects } from '../data/catalogue'
+import { skills, education, contributions, employment, formatMonth } from '../data/profile'
+import { brands } from '../data/site'
+
 export type Point = [number, number, number]
 export type Section = 'about' | 'projects' | 'career' | 'skills' | 'resume' | 'lab' | 'contact'
 export type Station = { id: Section; name: string }
-export type Stop = { object: string; section: Station; eye: Point; look: Point; fov: number }
-
-const about: Station = { id: 'about', name: 'About' }
+export type Stop = Station & { object: string; anchor: Point; pages: number }
 export const stops: Stop[] = [
+  { id: 'about', name: 'About', object: 'Portrait', anchor: [-1.42, 1.52, -2.76], pages: 1 },
   {
-    object: 'At the window',
-    section: about,
-    eye: [-4.82, 2.14, 2.93],
-    look: [-0.83, 1.43, -2.5],
-    fov: 67,
+    id: 'projects',
+    name: 'Projects',
+    object: 'Workstation',
+    anchor: [0.17, 1.52, -2.92],
+    pages: projects.length,
   },
   {
-    object: 'Meet Chandra',
-    section: about,
-    eye: [-1.4, 1.49, -0.76],
-    look: [-2.5, 1.43, -2.92],
-    fov: 36,
+    id: 'skills',
+    name: 'Skills',
+    object: 'Orrery',
+    anchor: [3.89, 1.64, -2.33],
+    pages: Object.keys(skills).length,
   },
   {
-    object: 'The desktop',
-    section: { id: 'projects', name: 'Projects' },
-    eye: [0.5, 1.63, -0.42],
-    look: [1.14, 1.37, -3.18],
-    fov: 46,
+    id: 'career',
+    name: 'Experience & education',
+    object: 'Library',
+    anchor: [4.55, 1.52, 1.54],
+    pages: 1 + contributions.length + education.length,
   },
   {
-    object: 'The bookcase',
-    section: { id: 'career', name: 'Experience & education' },
-    eye: [3.0, 1.65, -0.26],
-    look: [4.62, 1.56, -3.38],
-    fov: 49,
+    id: 'lab',
+    name: 'Studio & lab',
+    object: 'Cinema',
+    anchor: [0.32, 2.14, 4.28],
+    pages: 1 + brands.length,
   },
+  { id: 'resume', name: 'Résumé', object: 'Writing desk', anchor: [-3.2, 1.27, 3.48], pages: 1 },
+  { id: 'contact', name: 'Contact', object: 'Radio', anchor: [-4.18, 1.42, -0.42], pages: 3 },
+]
+export const bearing = (i: number, x = 0, z = 0) =>
+  Math.atan2(stops[i].anchor[0] - x, z - stops[i].anchor[2])
+export const angleDelta = (to: number, from: number) =>
+  Math.atan2(Math.sin(to - from), Math.cos(to - from))
+export function nearest(yaw: number, x = 0, z = 0) {
+  return stops.reduce(
+    (best, _, i) =>
+      Math.abs(angleDelta(bearing(i, x, z), yaw)) < Math.abs(angleDelta(bearing(best, x, z), yaw))
+        ? i
+        : best,
+    1,
+  )
+}
+
+export const volumes = [
   {
-    object: 'The chalkboard',
-    section: { id: 'skills', name: 'Skills' },
-    eye: [2.58, 1.85, -0.27],
-    look: [5.9, 1.9, 0.16],
-    fov: 49,
+    title: employment.role,
+    subtitle: employment.company,
+    lines: [
+      employment.arrangement,
+      employment.location,
+      formatMonth(employment.start) +
+        ' – ' +
+        (employment.end ? formatMonth(employment.end) : 'Present'),
+    ],
   },
-  {
-    object: 'The reading chair',
-    section: { id: 'resume', name: 'Résumé' },
-    eye: [1.3, 1.76, 0.18],
-    look: [2.24, 0.86, 2.6],
-    fov: 50,
-  },
-  {
-    object: 'The pinboard',
-    section: { id: 'lab', name: 'Studio & lab' },
-    eye: [0.35, 1.76, 1.03],
-    look: [-0.55, 1.95, 3.9],
-    fov: 48,
-  },
-  {
-    object: 'The writing table',
-    section: { id: 'contact', name: 'Contact' },
-    eye: [-2.0, 1.51, 1.18],
-    look: [-3.96, 1.32, 3.6],
-    fov: 49,
-  },
+  ...contributions.map((c) => ({ title: c.title, subtitle: employment.company, lines: c.details })),
+  ...education.map((e) => ({
+    title: e.title,
+    subtitle: e.institution,
+    lines: [e.period, e.detail].filter(Boolean),
+  })),
 ]

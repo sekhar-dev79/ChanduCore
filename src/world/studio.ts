@@ -1,301 +1,365 @@
 import * as T from 'three'
-import { pinReader } from './surface'
-import { volumes } from './library'
 import { buildRoom } from './model'
-import { stops } from './stations'
+import { stops, angleDelta, nearest } from './stations'
 
 export type Studio = ReturnType<typeof createStudio>
-
+const { clamp, lerp, smoothstep } = T.MathUtils,
+  pi = Math.PI
 export function createStudio(
   host: HTMLDivElement,
   minimal: boolean,
-  open: (index: number, book?: number) => void,
-  onStop: (index: number) => void,
+  open: (id: number, page?: number) => void,
+  active: (id: number) => void,
   lost: () => void,
+  context?: WebGL2RenderingContext,
 ) {
-  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' })
+  const renderer = new T.WebGLRenderer({
+    ...(context ? { canvas: context.canvas as HTMLCanvasElement, context } : {}),
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance',
+  })
   const canvas = renderer.domElement
   canvas.setAttribute('aria-hidden', 'true')
-  host.prepend(canvas)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
-  renderer.setClearColor('#acafa0')
+  renderer.setClearColor('#151527')
   const scene = new T.Scene()
-  scene.add(new T.HemisphereLight('#ffedda', '#9c8e82', 2.0))
-  const sun = new T.DirectionalLight('#ffd8ac', 2.35)
-  sun.position.set(-5, 3.6, -7)
-  sun.target.position.set(0.7, 0.2, 1.4)
+  scene.add(new T.HemisphereLight('#f6e3fa', '#c89d96', 1.08))
+  const sun = new T.DirectionalLight('#ffc18b', 2.29)
+  sun.position.set(-6.1, 5.5, -9)
   sun.castShadow = true
-  sun.shadow.mapSize.setScalar(1024)
-  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 0.1, far: 23 })
-  sun.shadow.bias = -0.0006
+  const fill = new T.DirectionalLight('#b7caff', 0.58)
+  fill.position.set(2, 3, 0)
+  sun.shadow.mapSize.setScalar(1536)
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 5, bottom: -5, near: 0.1, far: 25 })
   sun.shadow.normalBias = 0.012
-  scene.add(sun, sun.target)
-  const fill = new T.DirectionalLight('#beddf7', 0.96)
-  fill.position.set(-1, 3, 3)
-  scene.add(fill)
-  const camera = new T.PerspectiveCamera(49, 1, 0.008, 90)
-  const eye = new T.CatmullRomCurve3(stops.map((s) => new T.Vector3(...s.eye)))
-  const look = new T.CatmullRomCurve3(stops.map((s) => new T.Vector3(...s.look)))
-  const aim = new T.Vector3(),
-    mouse = new T.Vector2(),
-    sway = new T.Vector2()
-  const ndc = new T.Vector2(),
-    ray = new T.Raycaster()
-  const lastIndex = stops.length - 1
-  let goal = 0,
-    progress = 0,
-    lastStop = -1,
-    prev = 0,
-    frame = 0,
-    dead = false,
-    dirty = true,
-    modal = false,
-    hover = -1,
-    shadowTurn = -1
-  let selected = -1,
-    book = 0,
-    inspecting = 0,
-    free = false,
-    freeMix = 0,
-    yaw = -0.48,
-    pitch = -0.13
-  let viewYaw = yaw,
-    viewPitch = pitch
-  let grab: { x: number; y: number; yaw: number; pitch: number } | null = null
-  const freeEye = new T.Vector3(-0.45, 2.05, 0.46),
-    walkTarget = freeEye.clone(),
-    freeDirection = new T.Vector3()
-  const normal = new T.Vector3(),
-    center = new T.Vector3(),
-    focusEye = new T.Vector3(),
-    rotation = new T.Quaternion()
-  const root = host.closest<HTMLElement>('.cw')!
+  sun.shadow.bias = -0.00035
+  scene.add(sun, sun.target, fill)
+  const camera = new T.PerspectiveCamera(59, 1, 0.012, 85)
+  const dirty = () => {
+    redraw = true
+  }
+  let redraw = true,
+    dead = false
+  const model = buildRoom(scene, dirty)
+  host.prepend(canvas)
+  const ray = new T.Raycaster(),
+    pointer = new T.Vector2()
   const hint = host.querySelector<HTMLElement>('.cw-object-hint')!
-  const model = buildRoom(scene, () => {
-    dirty = true
-  })
+  const needle = host.parentElement?.querySelector<HTMLElement>('.cw-needle')
+  const abort = new AbortController(),
+    signal = abort.signal
+  const origin = new T.Vector3(),
+    walk = new T.Vector3(),
+    home = new T.Vector3()
+  const center = new T.Vector3(),
+    target = new T.Vector3(),
+    facing = new T.Vector3(),
+    rotation = new T.Quaternion()
+  const look = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0),
+    matrix = new T.Matrix4()
+  let yaw = 0,
+    pitch = -0.076,
+    heading = 0,
+    tilt = pitch,
+    velocity = 0
+  let pickedPage = 0
+  let selected = -1,
+    modal = false,
+    focus = 0,
+    nearby = -1,
+    frame = 0,
+    prev = 0,
+    t = 0,
+    quality = 1
+  let intro = minimal ? 1 : 0
+  let slow = 0,
+    first = true,
+    moved = false,
+    expanded = 0,
+    prevWidth = 0,
+    prevHeight = 0
+  let grab: {
+    x: number
+    y: number
+    yaw: number
+    pitch: number
+    at: number
+    lastX: number
+    id: number
+    moved: boolean
+  } | null = null
   function resize() {
     const w = host.clientWidth,
       h = host.clientHeight
     if (!w || !h) return
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, Math.sqrt(1900000 / (w * h))))
-    renderer.setSize(w, h, false)
     camera.aspect = w / h
-    dirty = true
+    const ratio = Math.min(
+      Math.max(1, Math.min(1.85, devicePixelRatio) * quality),
+      Math.sqrt(1850000 / (w * h)),
+    )
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(w, h, false)
+    home.set(
+      -0.155 * clamp((1.14 - camera.aspect) * 1.7, 0, 1),
+      1.67,
+      clamp((1.2 - camera.aspect) * 1.52 + 0.38, 0.34, 1.55),
+    )
+    if (first || !moved) walk.copy(home)
+    if (first) {
+      origin.copy(home)
+      first = false
+    }
+    prevWidth = w
+    prevHeight = h
+    dirty()
   }
   const observer = new ResizeObserver(resize)
   observer.observe(host)
   resize()
-  function draw(now: number) {
-    if (dead) return
-    frame = requestAnimationFrame(draw)
+  function redrawAt(now: number) {
+    if (dead || document.hidden) return
+    frame = requestAnimationFrame(redrawAt)
     const elapsed = now - prev
-    if (!dirty && elapsed < (minimal ? 1000 : 1000 / 30)) return
-    const blend = minimal ? 1 : 1 - Math.exp(-Math.min(elapsed / 1000, 0.1) * 9)
+    const moving =
+      intro < 1 ||
+      !!grab ||
+      Math.abs(velocity) > 0.004 ||
+      Math.abs(yaw - heading) > 0.0004 ||
+      focus !== Number(modal) ||
+      origin.distanceToSquared(walk) > 0.0001
+    if (!redraw && !moving && elapsed < (minimal ? 1000 : 1000 / 30 - 1)) return
+    const dt = Math.min(elapsed / 1000, 0.15),
+      ease = minimal ? 1 : 1 - Math.exp(-dt * 13)
+    if (!minimal) t += dt
+    if (prev && !minimal && elapsed > 43 && quality > 0.71 && ++slow >= 22) {
+      quality = Math.max(0.7, quality * 0.82)
+      resize()
+      slow = 0
+    }
     prev = now
-    progress = T.MathUtils.lerp(progress, goal, blend)
-    if (Math.abs(goal - progress) < 0.0005) progress = goal
-    const section = Math.min(lastIndex, Math.round(progress))
-    if (section !== lastStop) {
-      lastStop = section
-      onStop(section)
+    if (!grab && !minimal && Math.abs(velocity) > 0.004) {
+      heading += velocity * dt
+      velocity *= Math.exp(-dt * 6)
     }
-    const p = progress / lastIndex,
-      from = Math.floor(progress),
-      to = Math.min(lastIndex, from + 1)
-    eye.getPoint(p, camera.position)
-    look.getPoint(p, aim)
-    sway.lerp(mouse, blend)
-    freeMix = T.MathUtils.lerp(freeMix, free ? 1 : 0, blend)
-    freeEye.lerp(walkTarget, blend)
-    viewYaw = T.MathUtils.lerp(viewYaw, yaw, blend)
-    viewPitch = T.MathUtils.lerp(viewPitch, pitch, blend)
-    freeDirection.set(
-      Math.sin(viewYaw) * Math.cos(viewPitch),
-      Math.sin(viewPitch),
-      -Math.cos(viewYaw) * Math.cos(viewPitch),
-    )
-    camera.position.lerp(freeEye, freeMix)
-    aim.lerp(focusEye.copy(freeEye).addScaledVector(freeDirection, 3), freeMix)
-    camera.position.x += sway.x * 0.17
-    camera.position.y += sway.y * 0.094
-    const fov = T.MathUtils.lerp(stops[from].fov, stops[to].fov, progress - from)
-    camera.fov = camera.aspect < 0.84 ? Math.min(74, fov + 16) : fov
-    camera.fov = T.MathUtils.lerp(camera.fov, 74, freeMix)
-    inspecting = T.MathUtils.lerp(inspecting, modal ? 1 : 0, blend)
-    if (Math.abs(inspecting - (modal ? 1 : 0)) < 0.001) inspecting = modal ? 1 : 0
-    model.update(progress, minimal ? 0 : now * 0.001, selected, book, inspecting)
-    let reader: HTMLElement | null = null
-    let surfaceWidth = 0,
-      layoutWidth = 0,
-      layoutHeight = 0
-    const surface = selected >= 0 ? model.surface(selected, book) : null
-    if (surface && inspecting > 0) {
-      const w = host.clientWidth,
-        h = host.clientHeight
-      surface.node.getWorldPosition(center)
-      surface.node.getWorldQuaternion(rotation)
-      if (selected === 3 && w > 800) {
-        center.add(normal.set(-surface.w * 0.32, 0, 0).applyQuaternion(rotation))
+    yaw = lerp(yaw, heading, grab?.moved ? 0.78 : ease)
+    pitch = lerp(pitch, tilt, ease)
+    origin.lerp(walk, minimal ? 1 : 1 - Math.exp(-dt * 5.4))
+    const nearestId = nearest(yaw, origin.x, origin.z)
+    if (nearby !== nearestId) {
+      nearby = nearestId
+      active(nearby)
+    }
+    if (needle) needle.style.transform = 'rotate(' + -yaw + 'rad)'
+    const aspect = camera.aspect
+    const wide = clamp(90 - 28 * (aspect - 0.43), 48, 88)
+    camera.fov = wide
+    camera.position.copy(origin)
+    // Drift down to the working height, with a short release on interaction.
+    intro = clamp(intro + dt * (grab || modal ? 3.8 : 0.51), 0, 1)
+    const arrival = 1 - smoothstep(intro, 0, 1)
+    camera.position.x += arrival * 0.46
+    camera.position.y += arrival * 0.26
+    camera.position.z += arrival * 0.235
+    camera.rotation.set(pitch + 0.063 * arrival, -yaw + 0.164 * arrival, 0, 'YXZ')
+    focus = minimal ? Number(modal) : clamp(focus + (modal ? dt / 1.32 : -dt / 1.04), 0, 1)
+    const phase = smoothstep(focus, 0, 1)
+    if (selected >= 0 && focus > 0) {
+      const item = model.targets[selected]
+      item.node.getWorldPosition(center)
+      item.node.getWorldQuaternion(rotation)
+      facing.set(0, 0, 1).applyQuaternion(rotation)
+      // Fit the real surface inside the clear region between the two HUD rails.
+      // A narrow phone needs a wider lens, not a position behind the opposite wall.
+      const width = clamp(1 - 34 / prevWidth, 0.81, 0.94)
+      const landscape = prevHeight <= 510 && aspect > 1
+      const height = clamp(1 - (landscape ? 147 : 248) / prevHeight, 0.39, 0.76)
+      let objectWidth = item.w
+      if (selected === 3) {
+        const spread = clamp((aspect - 0.48) * 2.1, 0, 1)
+        objectWidth += 0.414 * spread
+        center.z -= 0.202 * spread
       }
-      normal.set(0, 0, 1).applyQuaternion(rotation)
-      const availableW = Math.min(w * (w < 600 ? 0.92 : 0.79), 1040)
-      const availableH = Math.min(h * (w < 600 ? 0.69 : 0.73), 760)
-      surfaceWidth = Math.min(surface.w, (surface.h * availableW) / availableH)
-      layoutHeight = Math.min(availableH, (availableW * surface.h) / surfaceWidth)
-      layoutWidth = (layoutHeight * surfaceWidth) / surface.h
-      const dist = (surface.h * h) / (layoutHeight * 2 * Math.tan(T.MathUtils.degToRad(42 / 2)))
-      focusEye.copy(center).addScaledVector(normal, dist)
-      focusEye.x += sway.x * dist * 0.022
-      focusEye.y += sway.y * dist * 0.014
-      camera.position.lerp(focusEye, inspecting)
-      aim.lerp(center, inspecting)
-      camera.fov = T.MathUtils.lerp(camera.fov, 42, inspecting)
-      reader = root.querySelector<HTMLElement>('.cw-panel')
-    }
-    camera.lookAt(aim)
-    camera.rotateZ(-sway.x * 0.012 * (1 - inspecting * 0.7))
+      const fit = Math.max(item.h / height, objectWidth / (aspect * width))
+      const limit = [2.38, 2.72, 2.82, 1.13, 3.45, 1.69, 2.66][selected]
+      const distance = Math.min(limit, fit / (2 * Math.tan((21 * pi) / 180)))
+      const fov = (2 * Math.atan(fit / (2 * distance)) * 180) / pi
+      target.copy(center).addScaledVector(facing, distance)
+      const dolly = smoothstep(focus, 0.22, 1)
+      camera.position.lerp(target, dolly)
+      camera.position.y += Math.sin(pi * dolly) * 0.15
+      matrix.lookAt(camera.position, center, up)
+      look.setFromRotationMatrix(matrix)
+      camera.quaternion.slerp(look, smoothstep(focus, 0, 0.64))
+      camera.fov = lerp(wide, fov, dolly)
+      // Positive view offset keeps the active display clear of bottom actions.
+      const dy = (landscape ? 0.016 : Math.min(0.073, 48 / prevHeight)) * phase
+      camera.setViewOffset(prevWidth, prevHeight, 0, dy * prevHeight, prevWidth, prevHeight)
+    } else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    if (reader && surface) {
-      pinReader(
-        reader,
-        root.querySelector('.cw-defocus'),
-        surface.node,
-        camera,
-        surfaceWidth,
-        surface.h,
-        host.clientWidth,
-        host.clientHeight,
-        layoutWidth,
-        layoutHeight,
-      )
-      reader.style.opacity = String(T.MathUtils.smoothstep(inspecting, 0.6, 0.91))
-      reader.style.pointerEvents = inspecting > 0.85 ? 'auto' : 'none'
-    }
-    const turn = Math.min(progress, 1)
-    if (Math.abs(turn - shadowTurn) > 0.08) {
-      renderer.shadowMap.needsUpdate = true
-      shadowTurn = turn
-    }
+    expanded = phase
+    model.animate(camera, t, dt, selected, phase, minimal)
     renderer.render(scene, camera)
-    dirty = goal !== progress
+    redraw = false
   }
-  function visibility() {
+  function play() {
     cancelAnimationFrame(frame)
-    if (!document.hidden && !dead) {
-      dirty = true
-      frame = requestAnimationFrame(draw)
-    }
+    prev = 0
+    dirty()
+    if (!dead && !document.hidden) frame = requestAnimationFrame(redrawAt)
+  }
+  function clear() {
+    hint.hidden = true
+    delete canvas.dataset.hit
   }
   function pick(e: PointerEvent) {
-    const rect = canvas.getBoundingClientRect()
-    ndc.set(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      1 - ((e.clientY - rect.top) / rect.height) * 2,
-    )
-    ray.setFromCamera(ndc, camera)
-    const hit = ray
-      .intersectObject(model.room, true)
-      .find((h) => !(h.object as T.Mesh<T.BufferGeometry, T.Material>).material.transparent)
-    let o: T.Object3D | null = hit?.object ?? null
-    let volume: number | undefined
-    while (o) {
-      if (typeof o.userData.book === 'number') volume = o.userData.book
-      if (typeof o.userData.frame === 'number') volume = o.userData.frame
-      if (typeof o.userData.stop === 'number') return { index: o.userData.stop as number, volume }
-      o = o.parent
+    const b = canvas.getBoundingClientRect()
+    pointer.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2)
+    ray.setFromCamera(pointer, camera)
+    const hit = ray.intersectObject(model.room, true).find((it) => {
+      const mesh = it.object as T.Mesh<T.BufferGeometry, T.Material>
+      return mesh.isMesh && !mesh.material.transparent
+    })
+    pickedPage = 0
+    let node = hit?.object
+    while (node) {
+      if (typeof node.userData.stop === 'number') {
+        const id = node.userData.stop as number
+        if (id === 3 && hit) {
+          // Pick the chapter from the spine's position across the shelf.
+          const n = stops[3].pages
+          const x = node.worldToLocal(hit.point.clone()).x
+          pickedPage = (Math.round((x * n) / 3) + n) % n
+        }
+        return id
+      }
+      node = node.parent ?? undefined
     }
-    return null
+    return hit?.object.userData.floor ? -2 : -1
   }
-  function clearHover() {
-    hover = -1
-    hint.hidden = true
-    canvas.removeAttribute('data-hit')
+  function reset() {
+    moved = false
+    walk.copy(home)
+    velocity = 0
+    heading += angleDelta(0, heading)
+    tilt = -0.076
+    dirty()
   }
-  let down: T.Vector2 | null = null,
-    startedAt = 0
-  const events = new AbortController(),
-    signal = events.signal
   canvas.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.button === 0) {
-        down = new T.Vector2(e.clientX, e.clientY)
-        startedAt = goal
-        if (free) grab = { x: e.clientX, y: e.clientY, yaw, pitch }
+      if (e.button !== 0 || modal || grab) return
+      clear()
+      canvas.setPointerCapture(e.pointerId)
+      grab = {
+        x: e.clientX,
+        y: e.clientY,
+        id: e.pointerId,
+        yaw: heading,
+        pitch: tilt,
+        lastX: e.clientX,
+        at: e.timeStamp,
+        moved: false,
       }
-    },
-    { signal },
-  )
-  canvas.addEventListener(
-    'pointercancel',
-    () => {
-      grab = null
-      down = null
-      clearHover()
-    },
-    { signal },
-  )
-  canvas.addEventListener(
-    'pointerup',
-    (e) => {
-      if (
-        !modal &&
-        down &&
-        Math.hypot(e.clientX - down.x, e.clientY - down.y) < 7 &&
-        Math.abs(goal - startedAt) < 0.025
-      ) {
-        const hit = pick(e)
-        if (hit) open(hit.index, hit.volume)
-        else if (free && ray.ray.direction.y < -0.12) {
-          const floor = ray.ray.intersectPlane(
-            new T.Plane(new T.Vector3(0, 1, 0), 0),
-            new T.Vector3(),
-          )
-          if (floor) {
-            walkTarget.x = T.MathUtils.clamp(floor.x, -4.7, 3.4)
-            walkTarget.z = T.MathUtils.clamp(floor.z, -1.52, 1.22)
-          }
-        }
-      }
-      grab = null
-      down = null
+      velocity = 0
     },
     { signal },
   )
   canvas.addEventListener(
     'pointermove',
     (e) => {
-      if (grab && free) {
-        yaw = grab.yaw - (e.clientX - grab.x) * 0.007
-        pitch = T.MathUtils.clamp(grab.pitch + (e.clientY - grab.y) * 0.005, -0.85, 0.85)
-        dirty = true
-      }
       if (modal) return
-      if (!minimal)
-        mouse.set((e.clientX / host.clientWidth - 0.5) * 2, 0.5 - e.clientY / host.clientHeight)
-      const hit = pick(e)
-      hover = hit?.index ?? -1
-      if (hover < 0) {
-        clearHover()
+      if (grab) {
+        if (e.pointerId !== grab.id) return
+        const dx = e.clientX - grab.x,
+          dy = e.clientY - grab.y
+        if (Math.hypot(dx, dy) > 5) grab.moved = true
+        if (!grab.moved) return
+        const sensitivity = 2.72 / Math.max(385, Math.min(1050, prevWidth))
+        const delta = Math.max(7, e.timeStamp - grab.at)
+        heading = grab.yaw - dx * sensitivity
+        tilt = clamp(grab.pitch + dy * (2.25 / Math.max(420, prevHeight)), -1.5, 1.5)
+        velocity = clamp(((grab.lastX - e.clientX) * sensitivity * 1000) / delta, -3.3, 3.3)
+        grab.lastX = e.clientX
+        grab.at = e.timeStamp
+        dirty()
+        return
+      }
+      if (e.pointerType !== 'mouse' || expanded > 0.09) return
+      const id = pick(e)
+      if (id < 0) {
+        clear()
         return
       }
       canvas.dataset.hit = 'true'
-      hint.textContent =
-        hover === 3 && hit?.volume !== undefined
-          ? volumes[hit.volume].title
-          : stops[hover].section.name
       hint.hidden = false
-      hint.style.left = Math.min(host.clientWidth - 150, e.clientX + 16) + 'px'
-      hint.style.top = Math.min(host.clientHeight - 50, e.clientY + 18) + 'px'
+      hint.textContent = stops[id].name + (id === 3 ? ' · ' + (pickedPage + 1) : '')
+      hint.style.left = Math.min(prevWidth - hint.offsetWidth - 8, e.clientX + 18) + 'px'
+      hint.style.top = Math.min(prevHeight - 58, e.clientY + 14) + 'px'
     },
     { signal },
   )
-  canvas.addEventListener('pointerleave', clearHover, { signal })
+  canvas.addEventListener(
+    'pointerup',
+    (e) => {
+      const start = grab
+      if (!start || start.id !== e.pointerId) return
+      grab = null
+      if (minimal || e.timeStamp - start.at > 85) velocity = 0
+      if (
+        start.moved ||
+        Math.hypot(start.x - e.clientX, start.y - e.clientY) > 6 ||
+        modal ||
+        expanded > 0.1
+      )
+        return
+      velocity = 0
+      const id = pick(e)
+      if (id >= 0) {
+        clear()
+        open(id, pickedPage)
+      } else if (id === -2 && ray.ray.direction.y < -0.23) {
+        const floor = ray.ray.intersectPlane(new T.Plane(up, 0), new T.Vector3())
+        if (floor && Math.abs(floor.x) < 3.48 && Math.abs(floor.z) < 2.45) {
+          walk.x = clamp(floor.x, -2.62, 2.37)
+          walk.z = clamp(floor.z, -1.36, 1.69)
+          moved = true
+          tilt = -0.072
+          dirty()
+        }
+      }
+    },
+    { signal },
+  )
+  canvas.addEventListener(
+    'lostpointercapture',
+    (e) => {
+      if (grab?.id === e.pointerId) {
+        grab = null
+        velocity = 0
+      }
+    },
+    { signal },
+  )
+  canvas.addEventListener('pointerleave', clear, { signal })
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (modal) return
+      e.preventDefault()
+      clear()
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+      heading += clamp(delta * (e.deltaMode === 1 ? 0.043 : 0.0029), -0.47, 0.47)
+      velocity = 0
+      dirty()
+    },
+    { signal, passive: false },
+  )
   canvas.addEventListener(
     'webglcontextlost',
     (e) => {
@@ -304,54 +368,43 @@ export function createStudio(
     },
     { signal },
   )
-  root.addEventListener(
-    'pointermove',
-    (e) => {
-      if (minimal) return
-      mouse.set((e.clientX / host.clientWidth - 0.5) * 2, 0.5 - e.clientY / host.clientHeight)
-    },
-    { signal, passive: true },
-  )
-  root.addEventListener('pointerleave', () => mouse.set(0, 0), { signal })
-  document.addEventListener('visibilitychange', visibility, { signal })
-  visibility()
+  document.addEventListener('visibilitychange', play, { signal })
+  play()
   return {
-    travel(value: number) {
-      goal = T.MathUtils.clamp(value, 0, lastIndex)
-      if (minimal) goal = Math.round(goal)
-      dirty = true
-      clearHover()
-    },
-    explore(value: boolean) {
-      free = value
-      freeMix = minimal ? Number(value) : freeMix
-      dirty = true
-      canvas.dataset.explore = String(value)
-      clearHover()
-    },
+    reset,
     turn(direction: number) {
-      yaw += direction * 0.4
-      dirty = true
+      heading += direction * 0.44
+      velocity = 0
+      clear()
+      dirty()
     },
-    panel(index: number | null, volume = 0) {
+    aim(index: number) {
+      const [x, y, z] = stops[index].anchor
+      heading += angleDelta(Math.atan2(x - walk.x, walk.z - z), heading)
+      tilt = Math.atan2(y - walk.y, Math.hypot(x - walk.x, z - walk.z))
+      velocity = 0
+      dirty()
+    },
+    panel(index: number | null, page: number) {
       modal = index !== null
       if (index !== null) {
+        if (selected !== index && expanded > 0) focus = 0
         selected = index
-        book = volume
+        model.show(index, page)
       }
-      dirty = true
-      clearHover()
+      velocity = 0
+      grab = null
+      clear()
+      dirty()
     },
-    showProject: model.showProject,
     dispose() {
       dead = true
-      events.abort()
+      abort.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
       model.dispose()
-      sun.shadow.dispose()
       renderer.dispose()
-      renderer.forceContextLoss()
+      if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
       canvas.remove()
     },
   }

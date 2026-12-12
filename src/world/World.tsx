@@ -1,265 +1,374 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { ArrowDown, ArrowUpRight, Compass, EllipsisVertical, X } from 'lucide-react'
-import { volumes } from './library'
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Atom,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  Download,
+  FileText,
+  Grid2X2,
+  Monitor,
+  Radio,
+  RotateCcw,
+  UserRound,
+  X,
+} from 'lucide-react'
 import { useExperience } from '../experience/controller'
-import { profile } from '../data/profile'
+import { profile, skills } from '../data/profile'
+import { projects } from '../data/catalogue'
+import { experiments } from '../data/editorial'
+import { brands } from '../data/site'
 import Directory from './Directory'
-import { stops } from './stations'
+import { stops, volumes } from './stations'
 import type { Studio } from './studio'
+import { panorama } from './panorama'
 import './world.css'
 
-export default function World() {
-  const host = useRef<HTMLDivElement>(null),
-    rail = useRef<HTMLDivElement>(null),
-    studio = useRef<Studio>()
-  const closeControl = useRef<HTMLButtonElement>(null),
-    caption = useRef<HTMLButtonElement>(null)
-  const [active, setActive] = useState(0),
-    [opened, setOpened] = useState<number | null>(null)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'offline'>('loading')
-  const [menu, setMenu] = useState(false),
-    [project, setProject] = useState(0)
-  const [free, setFree] = useState(false),
-    [detail, setDetail] = useState(0)
-  const reduced = useReducedMotion(),
-    minimal = useExperience((s) => s.minimal) || !!reduced
-  const travel = useCallback(
-    (index: number, instant = false) => {
-      const el = rail.current
-      if (el)
-        el.scrollTo({
-          top: ((el.scrollHeight - el.clientHeight) * index) / (stops.length - 1),
-          behavior: minimal || instant ? 'instant' : 'smooth',
-        })
-      setMenu(false)
-      setFree(false)
-    },
-    [minimal],
+const icons = [UserRound, Monitor, Atom, BookOpen, Clapperboard, FileText, Radio]
+const wrap = (n: number, len: number) => (n + len) % len
+const number = (n: number) => String(n).padStart(2, '0')
+
+function caption(id: number, page: number) {
+  switch (id) {
+    case 0:
+      return profile.name
+    case 1:
+      return projects[page].name
+    case 2:
+      return Object.keys(skills)[page]
+    case 3:
+      return volumes[page].title
+    case 4:
+      return page ? brands[page - 1].name : experiments[0].name
+    case 5:
+      return profile.role
+    default:
+      return [profile.email, 'GitHub', 'LinkedIn'][page]
+  }
+}
+
+function Action({ id, page }: { id: number; page: number }) {
+  let link: string, label: string
+  switch (id) {
+    case 1:
+      link = '/projects/' + projects[page].slug
+      label = 'Case study'
+      break
+    case 4:
+      link = page ? brands[page - 1].url : '/ai-lab/' + experiments[0].slug
+      label = page ? 'Visit studio' : 'Try it'
+      break
+    case 5:
+      return (
+        <a href={profile.resumePdf} download>
+          PDF <Download />
+        </a>
+      )
+    case 6:
+      link = ['mailto:' + profile.email, profile.github, profile.linkedin][page]
+      label = page ? 'Visit profile' : 'Email me'
+      break
+    default:
+      return null
+  }
+  return (
+    <a href={link} target={link.startsWith('mailto:') ? undefined : '_blank'} rel="noreferrer">
+      {label} <ArrowUpRight />
+    </a>
   )
-  const open = useCallback((index: number, item = 0) => {
-    setDetail(item)
-    setMenu(false)
+}
+
+export default function World() {
+  const host = useRef<HTMLDivElement>(null)
+  const studio = useRef<Studio>()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const browse = useRef<HTMLButtonElement>(null),
+    back = useRef<HTMLButtonElement>(null)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'lite'>('loading')
+  const [active, setActive] = useState(1)
+  const [opened, setOpened] = useState<number | null>(null)
+  const [page, setPage] = useState(0)
+  const [sheet, setSheet] = useState<'menu' | 'read' | null>(null)
+  const reduced = useReducedMotion()
+  const minimal = useExperience((s) => s.minimal) || !!reduced
+  const id = opened ?? active,
+    stop = stops[id],
+    Icon = icons[id]
+  const open = useCallback((index: number, chapter = 0) => {
+    setSheet(null)
+    setPage(chapter)
     setOpened(index)
   }, [])
   const close = useCallback(() => {
+    setSheet(null)
     setOpened(null)
-    requestAnimationFrame(() => caption.current?.focus({ preventScroll: true }))
+    setPage(0)
+    requestAnimationFrame(() => browse.current?.focus({ preventScroll: true }))
   }, [])
-  const sync = useCallback(() => {
-    const el = rail.current
-    if (el)
-      studio.current?.travel(
-        (el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)) * (stops.length - 1),
-      )
-  }, [])
+  const flip = useCallback(
+    (direction: number) => {
+      if (opened !== null) setPage((old) => wrap(old + direction, stops[opened].pages))
+    },
+    [opened],
+  )
+  const step = useCallback(
+    (direction: number) => {
+      studio.current?.aim(wrap(active + direction, stops.length))
+    },
+    [active],
+  )
   useEffect(() => {
-    let live = true
-    function offline() {
+    const el = host.current
+    if (!el) return
+    let ended = false
+    const lite = () => {
+      if (ended) return
       studio.current?.dispose()
-      studio.current = undefined
-      setStatus('offline')
+      studio.current = panorama(el, minimal, open, setActive)
+      setStatus('lite')
     }
-    setStatus('loading')
-    import('./studio')
-      .then(({ createStudio }) => {
-        if (!live || !host.current) return
-        studio.current = createStudio(host.current, minimal, open, setActive, offline)
-        sync()
+    const init = async () => {
+      try {
+        if (ended) return
+        const canvas = document.createElement('canvas')
+        const context = canvas.getContext('webgl2', {
+          antialias: true,
+          alpha: false,
+          powerPreference: 'high-performance',
+        })
+        if (!context) {
+          lite()
+          return
+        }
+        const { createStudio } = await import('./studio')
+        if (ended) {
+          context.getExtension('WEBGL_lose_context')?.loseContext()
+          return
+        }
+        studio.current = createStudio(el, minimal, open, setActive, lite, context)
         setStatus('ready')
-      })
-      .catch(() => {
-        if (live) offline()
-      })
-    window.addEventListener('resize', sync)
+      } catch {
+        lite()
+      }
+    }
+    queueMicrotask(init)
     return () => {
-      live = false
-      window.removeEventListener('resize', sync)
+      ended = true
       studio.current?.dispose()
       studio.current = undefined
     }
-  }, [minimal, open, sync])
+  }, [minimal, open])
   useEffect(() => {
-    studio.current?.panel(opened, detail)
-  }, [opened, detail, status])
+    studio.current?.panel(opened, page)
+  }, [opened, page, status])
   useEffect(() => {
-    if (opened !== null) closeControl.current?.focus()
+    if (opened === null) return
+    if (status === 'lite') setSheet('read')
+    else back.current?.focus({ preventScroll: true })
   }, [opened, status])
   useEffect(() => {
-    studio.current?.explore(free)
-  }, [free, status])
+    const node = dialog.current
+    if (sheet && node && !node.open) node.showModal()
+    if (!sheet && node?.open) node.close()
+  }, [sheet])
   useEffect(() => {
-    studio.current?.showProject(project)
-  }, [project, status])
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (opened !== null) close()
-        else setMenu(false)
-        return
-      }
-      if (opened !== null || e.ctrlKey || e.altKey || e.metaKey || status !== 'ready') return
-      if (free && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-        e.preventDefault()
-        studio.current?.turn(e.key === 'ArrowRight' ? 1 : -1)
-        return
-      }
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-        e.preventDefault()
-        travel(Math.min(stops.length - 1, active + 1))
-      }
-      if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-        e.preventDefault()
-        travel(Math.max(0, active - 1))
-      }
-      if (e.key === 'Home' || e.key === 'End') {
-        e.preventDefault()
-        travel(e.key === 'Home' ? 0 : stops.length - 1)
-      }
+    function key(e: KeyboardEvent) {
+      if (sheet || e.altKey || e.metaKey || e.ctrlKey || status === 'loading') return
+      const direction = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1
+      if (e.key === 'Escape' && opened !== null) close()
+      else if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+        if (opened !== null) flip(direction)
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') step(direction)
+        else studio.current?.turn(direction)
+      } else if (
+        e.key === 'Enter' &&
+        opened === null &&
+        !(e.target as Element)?.closest('button,a,select')
+      )
+        open(active)
+      else return
+      e.preventDefault()
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [active, opened, status, travel, close, free])
-  const current = stops[active],
-    section = opened === null ? null : stops[opened].section
+  }, [opened, sheet, active, status, step, flip, open, close])
+  function dismiss() {
+    if (status === 'lite' && sheet === 'read') close()
+    else setSheet(null)
+  }
+  const ready = status !== 'loading',
+    wide = stop.pages > 1
+  const gesture = useRef<number | null>(null)
   return (
-    <div className="cw" data-status={status} data-stop={active} data-focused={opened !== null}>
+    <div
+      data-status={status}
+      data-stop={stop.id}
+      className={'cw' + (opened !== null ? ' is-focused' : '') + (minimal ? ' is-still' : '')}
+    >
       <div
-        ref={rail}
-        className="cw-scroll"
-        onScroll={() => {
-          sync()
-          setFree(false)
+        ref={host}
+        className="cw-viewport"
+        onPointerDown={(e) => {
+          if (opened !== null && wide) gesture.current = e.clientX
         }}
-        aria-label="Scroll through the room"
-        tabIndex={opened === null ? 0 : -1}
+        onPointerUp={(e) => {
+          const dx = e.clientX - (gesture.current ?? e.clientX)
+          gesture.current = null
+          if (Math.abs(dx) > 45) flip(dx < 0 ? 1 : -1)
+        }}
+        onPointerCancel={() => {
+          gesture.current = null
+        }}
       >
-        <div ref={host} className="cw-viewport">
-          <span className="cw-object-hint" aria-hidden="true" hidden />
-          {status === 'ready' && !section && (
-            <>
-              <div className="cw-caption" key={active}>
-                <p>{active === 0 ? profile.location : current.section.name}</p>
-                <button
-                  ref={caption}
-                  onClick={() => (free ? setFree(false) : open(active === 0 ? 1 : active))}
-                >
-                  {free ? 'Back to the guided tour' : active < 2 ? profile.name : current.object}
-                  <ArrowUpRight size={19} />
-                </button>
-                <span>
-                  {free
-                    ? 'Drag to look around · Tap the floor to move'
-                    : active === 0
-                      ? 'Scroll to walk through the room'
-                      : active === 1
-                        ? profile.role
-                        : 'Tap to explore'}
-                </span>
-              </div>
-              {active === 0 && !free && (
-                <button
-                  className="cw-scroll-cue"
-                  onClick={() => travel(1)}
-                  aria-label="Walk to the next view"
-                >
-                  <ArrowDown size={18} />
-                </button>
-              )}
-            </>
-          )}
-        </div>
-        <div style={{ height: (stops.length - 1) * 100 + '%' }} aria-hidden="true" />
+        <span className="cw-object-hint" hidden aria-hidden="true" />
       </div>
+      <div className="cw-shade" aria-hidden="true" />
       <div className="cw-brand">
-        <img src="/logos/favicon.svg?v=5" alt="" width="36" height="36" />
-        <h1>Chandu World</h1>
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
+          <circle cx="22" cy="22" r="18" stroke="currentColor" strokeOpacity=".6" />
+          <circle cx="22" cy="22" r="14" stroke="currentColor" strokeDasharray="1 4.5" />
+          <g className="cw-needle">
+            <path d="M22 0 26 18 40 22 26 25 22 41 18 25 4 22 18 18Z" fill="currentColor" />
+            <path
+              d="M22 0V22L18 18ZM22 22H4L18 25ZM22 22V41L26 25ZM22 22H40L26 18Z"
+              fill="#956238"
+            />
+            <circle cx="22" cy="22" r="2" fill="#151420" />
+          </g>
+        </svg>
+        <div>
+          Chandu<small>Observatory</small>
+        </div>
       </div>
-      {status === 'loading' && (
-        <div className="cw-loading" role="status">
-          Opening the room…
+      {!ready && (
+        <div role="status" className="cw-load">
+          <span />
+          Entering the observatory
         </div>
       )}
-      {status === 'offline' && !section && (
-        <div className="cw-offline">
-          <h2>Room directory</h2>
-          <p>3D rendering is unavailable. Choose an object to explore.</p>
-          {stops.slice(1).map((stop, i) => (
-            <button key={stop.object} onClick={() => open(i + 1)}>
-              {stop.object} · {stop.section.name}
-            </button>
-          ))}
-        </div>
-      )}
-      {status === 'ready' && !section && (
-        <>
-          <button className="cw-explore" aria-pressed={free} onClick={() => setFree(!free)}>
-            <Compass size={17} />
-            {free ? 'Return to tour' : 'Full room'}
-          </button>
-          <nav className="cw-index" aria-label="Room views" data-expanded={menu}>
+      {ready && opened === null && (
+        <nav className="cw-nav" aria-label="Explore the observatory">
+          <p className="cw-hint">
+            Drag to look around <i /> Tap an object
+          </p>
+          <div className="cw-tools">
             <button
-              className="cw-index-toggle"
-              aria-label="Show room views"
-              aria-expanded={menu}
-              onClick={() => setMenu(!menu)}
+              className="cw-round"
+              aria-label="Room directory"
+              title="Room directory"
+              onClick={() => setSheet('menu')}
             >
-              <EllipsisVertical size={19} />
+              <Grid2X2 />
             </button>
-            <div className="cw-dots">
-              {stops.map((stop, i) => (
-                <button
-                  key={stop.object}
-                  aria-label={'Go to ' + stop.object}
-                  aria-current={i === active ? 'step' : undefined}
-                  onClick={() => travel(i)}
-                >
-                  <span>{stop.object}</span>
-                  <i aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-          </nav>
-        </>
-      )}
-      {section && (
-        <>
-          {status === 'ready' && <div className="cw-defocus" aria-hidden="true" />}
-          <aside
-            key={section.id}
-            data-material={section.id}
-            className="cw-panel"
-            aria-label={section.name}
-          >
-            <div className="cw-title">
-              <h2>{section.name}</h2>
-              <button ref={closeControl} aria-label="Back to room" onClick={close}>
-                <X />
+            <div className="cw-skip">
+              <button aria-label="Previous object" onClick={() => step(-1)}>
+                <ChevronLeft />
+              </button>
+              <button
+                ref={browse}
+                className="cw-caption"
+                aria-label={'Open ' + stop.name}
+                onClick={() => open(active)}
+              >
+                <Icon />
+                <span key={active}>{stop.id === 'career' ? 'Experience' : stop.name}</span>
+              </button>
+              <button aria-label="Next object" onClick={() => step(1)}>
+                <ChevronRight />
               </button>
             </div>
-            <div className="cw-copy">
-              {section.id === 'career' && status === 'ready' && (
-                <label className="cw-select">
-                  Volume
-                  <select value={detail} onChange={(e) => setDetail(Number(e.target.value))}>
-                    {volumes.map((v, i) => (
-                      <option key={v.title} value={i}>
-                        {v.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <Directory
-                station={section}
-                project={project}
-                setProject={setProject}
-                volume={section.id === 'career' && status === 'ready' ? detail : undefined}
-              />
-            </div>
-          </aside>
-        </>
+            <button
+              className="cw-round"
+              aria-label="Return to starting view"
+              title="Return to starting view"
+              onClick={() => studio.current?.reset()}
+            >
+              <RotateCcw />
+            </button>
+          </div>
+        </nav>
       )}
+      {ready && opened !== null && (
+        <div className="cw-nav cw-detail">
+          <div className="cw-titlebar">
+            {wide && (
+              <button className="cw-round" aria-label="Previous page" onClick={() => flip(-1)}>
+                <ChevronLeft />
+              </button>
+            )}
+            <div aria-live="polite" aria-atomic="true">
+              <small>
+                {stop.name}
+                {wide ? '   /   ' + number(page + 1) + ' of ' + number(stop.pages) : ''}
+              </small>
+              <h2 key={page}>{caption(id, page)}</h2>
+            </div>
+            {wide && (
+              <button className="cw-round" aria-label="Next page" onClick={() => flip(1)}>
+                <ChevronRight />
+              </button>
+            )}
+          </div>
+          <div className="cw-actions">
+            <button ref={back} aria-label="Back to room" onClick={close}>
+              <ArrowLeft />
+              Room
+            </button>
+            <button className="cw-primary" onClick={() => setSheet('read')}>
+              {id === 0 ? 'About me' : 'Read details'}
+            </button>
+            <Action id={id} page={page} />
+          </div>
+        </div>
+      )}
+      <dialog
+        ref={dialog}
+        className="cw-dialog"
+        aria-labelledby="cw-title"
+        onCancel={(e) => {
+          e.preventDefault()
+          dismiss()
+        }}
+        onClick={(e) => {
+          if (e.target === dialog.current) dismiss()
+        }}
+      >
+        {sheet && (
+          <div>
+            <header>
+              <h2 id="cw-title">{sheet === 'menu' ? 'Room directory' : stop.name}</h2>
+              <button aria-label="Close" onClick={dismiss}>
+                <X />
+              </button>
+            </header>
+            {sheet === 'menu' ? (
+              <div className="cw-index">
+                {stops.map((s, i) => {
+                  const Symbol = icons[i]
+                  return (
+                    <button key={s.id} onClick={() => open(i)}>
+                      <Symbol />
+                      <span>
+                        {s.name}
+                        <small>{s.object}</small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="cw-copy">
+                <Directory station={stop} project={page} setProject={setPage} />
+              </div>
+            )}
+          </div>
+        )}
+      </dialog>
     </div>
   )
 }

@@ -34,47 +34,50 @@ test('direct 3D route supports stations, project selection, and context loss', a
   await expect(page).toHaveTitle(/CHANDU WORLD/)
   const world = page.locator('.cw')
   await expect(world).toHaveAttribute('data-status', 'ready', { timeout: 20000 })
-  await page.locator('.cw-index').hover()
-  await page.getByRole('button', { name: 'Go to The desktop' }).click()
-  await expect(world).toHaveAttribute('data-stop', '2')
-  await page.locator('.cw-caption button').click()
+  await page.getByRole('button', { name: 'Open Projects' }).click()
+  await expect(world).toHaveAttribute('data-stop', 'projects')
+  await expect(page.locator('.cw-titlebar h2')).toHaveText('TypingHorse')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Read details' }).click()
   await expect(page.locator('.cw-preview')).toBeVisible()
   await page.getByRole('button', { name: 'Next →' }).click()
   await expect(page.locator('.cw-select select')).toHaveValue('1')
   await page.keyboard.press('Escape')
-  await expect(page.locator('.cw-panel')).toHaveCount(0)
+  await expect(page.locator('.cw-titlebar h2')).toHaveText('Dharmo Rakshati')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cw-detail')).toHaveCount(0)
   await page
-    .locator('canvas:not(.cw-sky)')
+    .locator('.cw-viewport canvas')
     .evaluate((node) =>
       (node as HTMLCanvasElement)
         .getContext('webgl2')
         ?.getExtension('WEBGL_lose_context')
         ?.loseContext(),
     )
-  await expect(world).toHaveAttribute('data-status', 'offline')
-  await page.getByRole('button', { name: /bookcase · Experience/ }).click()
+  await expect(world).toHaveAttribute('data-status', 'lite')
+  await expect(page.locator('.cw-cube img')).toHaveCount(6)
+  await page.getByRole('button', { name: 'Room directory' }).click()
+  await page.getByRole('button', { name: /Experience & education/ }).click()
   await expect(world.getByText('Education & certification')).toBeVisible()
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Classic View' }).click()
   await expect(page).toHaveURL(/\/$/)
 })
-test('scrolling turns the figure, clicking opens the profile, and reverse scrolling returns to the window', async ({
-  page,
-}) => {
+test('wheel pans to the portrait and back to the workstation', async ({ page }) => {
   await page.setViewportSize({ width: 1050, height: 670 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/3d')
   const world = page.locator('.cw')
-  await expect(world).toHaveAttribute('data-status', 'ready', { timeout: 20000 })
+  await expect(world).toHaveAttribute('data-status', 'ready', { timeout: 25000 })
+  await page.mouse.move(480, 350)
+  await page.mouse.wheel(0, -670)
+  await expect(world).toHaveAttribute('data-stop', 'about')
+  await page.mouse.click(535, 348)
+  await expect(page.locator('.cw-titlebar h2')).toHaveText('Chandra Sekhar Pinninti')
+  await page.getByRole('button', { name: 'Back to room' }).click()
   await page.mouse.move(480, 350)
   await page.mouse.wheel(0, 670)
-  await expect(world).toHaveAttribute('data-stop', '1')
-  await expect(async () => {
-    await page.mouse.click(478, 357)
-    await expect(page.locator('.cw-panel')).toBeVisible({ timeout: 500 })
-  }).toPass({ timeout: 6000 })
-  await page.getByRole('button', { name: 'Back to room' }).click()
-  await page.mouse.move(478, 357)
-  await page.mouse.wheel(0, -670)
-  await expect(world).toHaveAttribute('data-stop', '0')
+  await expect(world).toHaveAttribute('data-stop', 'projects')
 })
 
 test.describe('touchscreen', () => {
@@ -92,38 +95,36 @@ test.describe('touchscreen', () => {
     await page.locator('.world-link').tap()
     await expect(page.locator('.cw')).toHaveAttribute('data-status', 'ready', { timeout: 20000 })
     const touch = await page.context().newCDPSession(page)
-    await expect
-      .poll(() => page.evaluate(() => document.elementFromPoint(150, 450)?.tagName))
-      .toBe('CANVAS')
     await touch.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
-      touchPoints: [{ x: 150, y: 450 }],
+      touchPoints: [{ x: 280, y: 378 }],
     })
-    for (const y of [390, 330, 270, 210, 150, 90, 30]) {
+    for (const x of [233, 183, 133, 83, 53]) {
       await touch.send('Input.dispatchTouchEvent', {
         type: 'touchMove',
-        touchPoints: [{ x: 150, y }],
+        touchPoints: [{ x, y: 378 }],
       })
     }
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await expect(page.locator('.cw')).not.toHaveAttribute('data-stop', '0')
+    await expect(page.locator('.cw')).toHaveAttribute('data-stop', 'career')
+    await expect(page.locator('.cw-detail')).toHaveCount(0)
     for (const name of [
-      'Meet Chandra',
-      'The desktop',
-      'The bookcase',
-      'The chalkboard',
-      'The reading chair',
-      'The pinboard',
-      'The writing table',
+      'About',
+      'Projects',
+      'Skills',
+      'Experience & education',
+      'Studio & lab',
+      'Résumé',
+      'Contact',
     ]) {
-      await page.getByRole('button', { name: 'Show room views' }).tap()
-      await page.getByRole('button', { name: 'Go to ' + name }).tap()
-      await expect(page.locator('.cw-dots button[aria-current]')).toHaveAttribute(
-        'aria-label',
-        'Go to ' + name,
-      )
-      await page.locator('.cw-caption button').tap()
+      await page.getByRole('button', { name: 'Room directory' }).tap()
+      await page.locator('.cw-index button').filter({ hasText: name }).tap()
+      await expect(page.locator('.cw-titlebar small')).toContainText(name)
+      const nav = page.locator('.cw-actions')
+      expect(await nav.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(320)
+      await nav.locator('.cw-primary').tap()
       await expect(page.locator('.cw-copy')).toBeVisible()
+      await page.getByRole('button', { name: 'Close', exact: true }).tap()
       await page.getByRole('button', { name: 'Back to room' }).tap()
     }
     await page.reload()

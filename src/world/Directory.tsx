@@ -12,8 +12,7 @@ import {
   skills,
 } from '../data/profile'
 import { brands } from '../data/site'
-import type { Station } from './stations'
-import { volumes } from './library'
+import { volumes, type Station } from './stations'
 
 function Projects({ index, change }: { index: number; change: (index: number) => void }) {
   const item = projects[index]
