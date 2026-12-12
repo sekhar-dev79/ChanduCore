@@ -67,6 +67,7 @@ export default function ExhibitionHome() {
           <NamePortrait />
         </div>
       </section>
+      <WorkExhibition />
       <section ref={manifesto} id="manifesto" className="folio-chapter manifesto">
         <motion.span
           className="manifesto-traces"
@@ -75,17 +76,17 @@ export default function ExhibitionHome() {
         />
         <div className="chapter-tag">Engineering practice</div>
         <div>
-          <h2>From interface to infrastructure.</h2>
+          <h2>What I build at work.</h2>
           <p>
-            I’m {profile.name}, a MERN Stack Developer and Software Engineer in Hyderabad. I work
-            across frontend, backend, and platform-specific software.
+            At {employment.company}, I build administration platforms and native desktop tools.
+            I also develop shared React components so teams can reuse the same controls
+            across screens.
           </p>
           <Link to="/about" className="bare-action">
             About my work <ArrowUpRight size={16} />
           </Link>
         </div>
       </section>
-      <WorkExhibition />
       <ParallaxShowroom />
       <section className="folio-chapter expert">
         <div className="chapter-tag">Expertise</div>
