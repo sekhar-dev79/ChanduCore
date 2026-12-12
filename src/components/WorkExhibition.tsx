@@ -15,15 +15,16 @@ export default function WorkExhibition() {
       id="selected-work"
       aria-labelledby="work-title"
     >
-      <div className="chapter-tag">Selected work</div>
       <div className="folio-title">
-        <h2 id="work-title">Apps I’ve shipped.</h2>
+        <h2 id="work-title">
+          Selected work<span>.</span>
+        </h2>
         <Link className="bare-action" to="/projects">
-          Project archive <ArrowUpRight size={16} />
+          All projects <ArrowUpRight size={16} />
         </Link>
       </div>
       <div className="engineering-cases">
-        {featured.map((project) => (
+        {featured.map((project, index) => (
           <article className="engineering-case" key={project.slug}>
             <Link
               className="case-media-link"
@@ -38,7 +39,7 @@ export default function WorkExhibition() {
             </Link>
             <div className="case-summary">
               <p className="chapter-no">
-                {project.platform} / {project.category}
+                <span>0{index + 1}</span> {project.platform} / {project.category}
               </p>
               <h3>{project.name}</h3>
               <p>{project.description}</p>
@@ -50,8 +51,13 @@ export default function WorkExhibition() {
                 </ul>
               )}
               <div className="case-actions">
-                <Link viewTransition className="bare-action" to={'/projects/' + project.slug}>
-                  Explore {project.name} <ArrowUpRight size={16} />
+                <Link
+                  viewTransition
+                  className="bare-action"
+                  aria-label={'Project details for ' + project.name}
+                  to={'/projects/' + project.slug}
+                >
+                  Project details <ArrowUpRight size={16} />
                 </Link>
                 <a
                   className="bare-action"
@@ -71,8 +77,8 @@ export default function WorkExhibition() {
         <div>
           <h3>UI components on Uiverse</h3>
           <p>
-            I’ve shared 150+ UI component posts, with first-place finishes in Button Mastery 12
-            and Voice Assistant Orb.
+            I’ve shared 150+ UI component posts, with first-place finishes in Button Mastery 12 and
+            Voice Assistant Orb.
           </p>
         </div>
         <a className="bare-action" href={profile.uiverse} target="_blank" rel="noreferrer">
