@@ -3,6 +3,7 @@ import type { PointerEvent } from 'react'
 import { useExperience } from '../experience/controller'
 import DeveloperVisual from './DeveloperVisual'
 import NameSparks from './NameSparks'
+import { experienceYears } from '../data/profile'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 
@@ -72,7 +73,8 @@ export default function NamePortrait() {
           ))}
         </h1>
         <p className="cover-statement">
-          I build full-stack web applications, native desktop tools, and mobile products.
+          I’ve spent {experienceYears()}+ years building software, from full-stack web apps
+          to Qt/C++ desktop tools and mobile apps.
         </p>
         <ul className="developer-stack" aria-label="Core technologies">
           {['React', 'TypeScript', 'Node.js', 'Qt/C++'].map((technology) => (
@@ -81,7 +83,7 @@ export default function NamePortrait() {
         </ul>
         <div className="developer-actions">
           <a className="solid-action" href="#selected-work">
-            Explore selected work <ArrowDown size={16} />
+            View projects <ArrowDown size={16} />
           </a>
           <Link className="bare-action" to="/resume">
             Résumé <ArrowUpRight size={15} />
