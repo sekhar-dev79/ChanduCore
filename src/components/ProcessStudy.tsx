@@ -62,11 +62,11 @@ export default function ProcessStudy() {
   }
   return (
     <section className="folio-chapter process">
-      <div className="chapter-tag">05 / Engineering process</div>
+      <div className="chapter-tag">Engineering process</div>
       <h2>How I build.</h2>
       <div className="process-layout">
         <div>
-          <p className="process-note">My proposed engineering philosophy</p>
+          <p className="process-note">Select a step to explore my process</p>
           {phases.map(([name, desc], i) => (
             <button key={name} aria-pressed={i === active} onClick={() => update(i)}>
               <small>0{i + 1}</small>
