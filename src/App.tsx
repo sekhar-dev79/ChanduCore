@@ -11,7 +11,6 @@ import { metadata } from './data/metadata'
 import { resolveTheme, storedTheme, type Theme } from './themes'
 import Home from './pages/ExhibitionHome'
 import Atmosphere from './experience/Atmosphere'
-import Intro from './experience/Intro'
 import './styles/exhibition.css'
 import './styles/developer-home.css'
 import type { Tool } from './components/Tools'
@@ -228,7 +227,6 @@ function Classic() {
     <MotionConfig reducedMotion="user">
       <svg aria-hidden="true" width="0" height="0" style={{position:'absolute',pointerEvents:'none'}}><defs><filter id="portrait-feather" colorInterpolationFilters="sRGB"><feMorphology in="SourceAlpha" operator="erode" radius="1.4" result="trimmed"/><feGaussianBlur in="trimmed" stdDeviation="2.8" result="edge"/><feComposite in="SourceGraphic" in2="edge" operator="in"/></filter></defs></svg>
       <Atmosphere />
-      <Intro />
       <a className="skip" href="#content">
         Skip to content
       </a>
