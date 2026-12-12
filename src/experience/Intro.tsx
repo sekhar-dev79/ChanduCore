@@ -43,11 +43,13 @@ export default function Intro() {
     const timer = window.setTimeout(end, duration * 1000)
     window.addEventListener('keydown', handleKey)
     window.addEventListener('wheel', end, { passive: true })
+    window.addEventListener('touchmove', end, { passive: true })
     window.addEventListener('popstate', end)
     return () => {
       window.clearTimeout(timer)
       window.removeEventListener('keydown', handleKey)
       window.removeEventListener('wheel', end)
+      window.removeEventListener('touchmove', end)
       window.removeEventListener('popstate', end)
     }
   }, [open])
