@@ -367,3 +367,29 @@
   height: 100%;
   object-fit: contain;
 }
+
+@media (max-width: 740px) {
+  .site-header .icon-control {
+    width: 44px;
+    height: 44px;
+  }
+
+  .developer-actions,
+  .case-actions {
+    gap: 6px 14px;
+  }
+
+  .exhibition-home .bare-action,
+  .additional-projects a {
+    min-height: 44px;
+  }
+
+  .developer-actions .solid-action {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+
+  .developer-stack li {
+    padding-inline: 6px;
+  }
+}
