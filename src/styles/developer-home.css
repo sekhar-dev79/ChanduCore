@@ -43,7 +43,7 @@
   letter-spacing: -0.065em;
   margin: 0.16em 0 0.22em -0.055em;
 }
-.print-copy h1 span,
+.name-row:last-child > span:last-child,
 .engineering-work h2 span,
 .print-home .chapter-no span {
   color: var(--accent);
@@ -147,24 +147,62 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(transparent 65%, #101010ed 98%);
-}
-.folio-print .theme-portrait[data-look='studio'] > :is(img, .portrait-blink) {
-  filter: grayscale(1) contrast(1.14);
+  z-index: 2;
+  background: linear-gradient(transparent 67%, color-mix(in srgb, var(--bg) 95%, transparent) 100%);
 }
 .print-script {
   position: absolute;
   width: 53%;
   bottom: 2%;
   right: 2%;
-  transform: rotate(-12deg);
+  transform: translateY(var(--ink-drift, 0%)) rotate(-12deg);
   pointer-events: none;
   color: var(--accent);
   filter: drop-shadow(0 1px 5px #0006);
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='minimal']) .print-copy {
-    animation: print-rise 0.55s ease-out;
+  html:not([data-motion='minimal']) .name-row > span {
+    animation: type-arrive 0.68s cubic-bezier(0.17, 0.82, 0.25, 1) calc(var(--order) * 42ms)
+      backwards;
+  }
+  html:not([data-motion='minimal']) .print-copy > :is(p, .print-actions, .print-social) {
+    animation: print-rise 0.55s 0.26s ease-out backwards;
+  }
+  html:not([data-motion='minimal']) .orbit-trace {
+    animation: orbit-sweep 12s linear infinite;
+  }
+  html:not([data-motion='minimal']) .print-role::before {
+    transform-origin: left;
+    animation: extend-line 0.8s ease-out;
+  }
+  .print-actions svg,
+  .print-social svg,
+  .case-actions svg {
+    transition: transform 0.3s cubic-bezier(0.22, 0.85, 0.32, 1.4);
+  }
+  .print-actions a:first-child:hover svg {
+    transform: translateY(4px);
+  }
+  .print-actions a:last-child:hover svg,
+  .case-actions a:hover svg {
+    transform: translate(3px, -3px);
+  }
+  .print-social a:hover svg {
+    transform: translateY(-4px);
+  }
+  @supports (animation-timeline: view()) {
+    html[data-motion='full']
+      .print-home
+      :is(.folio-chapter h2, .case-summary h3, .folio-contact h2) {
+      animation: title-unfold linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+    html[data-motion='full'] .print-home .case-media-link {
+      animation: frame-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
   }
   html:not([data-motion='minimal']) .print-disc {
     animation: print-open 0.65s ease-out;
@@ -172,6 +210,69 @@
   html:not([data-motion='minimal']) .print-script path {
     stroke-dasharray: 1000;
     animation: print-write 1.5s 0.25s ease-out backwards;
+  }
+}
+.name-row {
+  display: block;
+  white-space: nowrap;
+  clip-path: inset(-0.06em -0.1em -0.06em -0.1em);
+}
+.name-row > span {
+  display: inline-block;
+}
+.print-waves {
+  position: absolute;
+  pointer-events: none;
+  stroke: var(--accent);
+  stroke-width: 0.65;
+  opacity: 0.32;
+  width: 140%;
+  left: -20%;
+  top: -4%;
+  mask-image: linear-gradient(90deg, transparent, black 19% 82%, transparent);
+  transform: translateY(var(--art-drift, 0%));
+}
+.print-orbit {
+  transform: rotate(var(--orbit-angle, 0deg));
+}
+@keyframes orbit-sweep {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes extend-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes type-arrive {
+  from {
+    transform: translateY(115%) rotate(10deg);
+    opacity: 0.1;
+  }
+  to {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes title-unfold {
+  from {
+    opacity: 0.25;
+    transform: translateY(28px);
+    clip-path: inset(0 0 62%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(-12%);
+  }
+}
+@keyframes frame-enter {
+  from {
+    transform: translateY(38px) scale(0.94);
+  }
+  to {
+    transform: translateY(0) scale(1);
   }
 }
 @keyframes print-rise {
@@ -432,4 +533,18 @@
     border: 0;
     background: none;
   }
+}
+
+/* Also stop scroll offsets if the device preference changes mid-session. */
+@media (prefers-reduced-motion: reduce) {
+  .folio-print {
+    --orbit-angle: 0deg !important;
+    --ink-drift: 0% !important;
+    --art-drift: 0% !important;
+  }
+}
+html[data-motion='minimal'] .folio-print {
+  --orbit-angle: 0deg !important;
+  --ink-drift: 0% !important;
+  --art-drift: 0% !important;
 }
