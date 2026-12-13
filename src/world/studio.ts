@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { buildRoom } from './model'
-import { stops, angleDelta, nearest } from './stations'
+import { stops, angleDelta, nearest, volumes, bookAt } from './stations'
 
 export type Studio = ReturnType<typeof createStudio>
 const { clamp, lerp, smoothstep } = T.MathUtils,
@@ -27,7 +27,8 @@ export function createStudio(
   renderer.shadowMap.needsUpdate = true
   renderer.setClearColor('#151527')
   const scene = new T.Scene()
-  scene.add(new T.HemisphereLight('#fffdfa', '#ebdece', 1.78))
+  const ambient = new T.HemisphereLight('#fffdfa', '#ebdece', 1.78)
+  scene.add(ambient)
   const sun = new T.DirectionalLight('#fff1d3', 2.48)
   sun.position.set(-6.1, 5.5, -9)
   sun.castShadow = true
@@ -73,6 +74,16 @@ export function createStudio(
     coastHeading = 0
   let orbit = 0,
     orbitGoal = 0
+  let elevation = 0,
+    heightGoal = 0,
+    fullBody = false,
+    zoom = 0
+  let evening = false,
+    dusk = 0
+  const morning = new T.Color('#fff1d3'),
+    golden = new T.Color('#ff9456')
+  const blue = new T.Color('#f5f9ff'),
+    lilac = new T.Color('#ffd7c2')
   let pickedPage = 0
   let selected = -1,
     modal = false,
@@ -93,6 +104,7 @@ export function createStudio(
     x: number
     y: number
     yaw: number
+    elevation: number
     orbit: number
     pitch: number
     at: number
@@ -134,11 +146,15 @@ export function createStudio(
     const elapsed = now - prev
     const moving =
       intro < 1 ||
+      dusk !== Number(evening) ||
       !!grab ||
       Math.abs(velocity) > 0.004 ||
       Math.abs(yaw - heading) > 0.0004 ||
       crossing !== Number(beach) ||
-      Math.abs(orbit - orbitGoal) > 0.0004 ||
+      Math.abs(orbit - orbitGoal) +
+        Math.abs(elevation - heightGoal) +
+        Math.abs(zoom - Number(fullBody)) >
+        0.0004 ||
       focus !== Number(modal) ||
       origin.distanceToSquared(walk) > 0.0001
     if (!redraw && !moving && elapsed < (minimal ? 1000 : 1000 / 30 - 1)) return
@@ -160,6 +176,8 @@ export function createStudio(
       tilt = clamp(tilt, -0.64, 0.25)
     }
     orbit = lerp(orbit, orbitGoal, ease)
+    elevation = lerp(elevation, heightGoal, ease)
+    zoom = lerp(zoom, Number(fullBody), ease)
     yaw = lerp(yaw, heading, grab?.moved ? 0.78 : ease)
     pitch = lerp(pitch, tilt, ease)
     origin.lerp(walk, minimal ? 1 : 1 - Math.exp(-dt * 5.4))
@@ -188,25 +206,37 @@ export function createStudio(
     camera.fov = lerp(wide, clamp(wide, 57, 78), outside)
     focus = minimal ? Number(modal) : clamp(focus + (modal ? dt / 1.32 : -dt / 1.04), 0, 1)
     const phase = smoothstep(focus, 0, 1)
+    model.prepare(selected === 0 ? smoothstep(focus, 0.1, 0.94) : 0)
     if (selected >= 0 && focus > 0) {
       const item = model.targets[selected]
       item.node.getWorldPosition(center)
       item.node.getWorldQuaternion(rotation)
       facing.set(0, 0, 1).applyQuaternion(rotation)
-      if (selected === 0) facing.applyAxisAngle(up, orbit)
+      const widePortrait =
+        selected === 0 ? Math.max(zoom, 0.39 * smoothstep(1 - Math.cos(orbit), 0.15, 1.5)) : 0
+      if (selected === 0) {
+        const angle = modal ? orbit : angleDelta(orbit, 0) * smoothstep(focus, 0.48, 1)
+        const phi = elevation + widePortrait * 0.146
+        facing
+          .applyAxisAngle(up, angle)
+          .multiplyScalar(Math.cos(phi))
+          .addScaledVector(up, Math.sin(phi))
+        center.y -= 0.44 * widePortrait
+        if (needle) needle.style.transform = 'rotate(' + -angle + 'rad)'
+      }
       // Fit the real surface inside the clear region between the two HUD rails.
       // A narrow phone needs a wider lens, not a position behind the opposite wall.
       const width = clamp(1 - 34 / prevWidth, 0.81, 0.94)
       const landscape = prevHeight <= 510 && aspect > 1
       const height = clamp(1 - (landscape ? 147 : 248) / prevHeight, 0.39, 0.76)
-      let objectWidth = item.w
+      let objectWidth = item.w + 0.73 * widePortrait
       if (selected === 3) {
         const spread = clamp((aspect - 0.48) * 2.1, 0, 1)
         objectWidth += 0.414 * spread
         center.z -= 0.202 * spread
       }
-      const fit = Math.max(item.h / height, objectWidth / (aspect * width))
-      const limit = [2.38, 2.72, 2.82, 1.13, 3.45, 1.69, 2.66][selected]
+      const fit = Math.max((item.h + 1.51 * widePortrait) / height, objectWidth / (aspect * width))
+      const limit = [1.968, 2.72, 2.82, 1.13, 3.29, 1.69, 2.66, 1.89, 1.17][selected]
       const distance = Math.min(limit, fit / (2 * Math.tan((21 * pi) / 180)))
       const fov = (2 * Math.atan(fit / (2 * distance)) * 180) / pi
       target.copy(center).addScaledVector(facing, distance)
@@ -218,13 +248,22 @@ export function createStudio(
       camera.quaternion.slerp(look, smoothstep(focus, 0, 0.64))
       camera.fov = lerp(wide, fov, dolly)
       // Positive view offset keeps the active display clear of bottom actions.
-      const dy = (landscape ? 0.016 : Math.min(0.073, 48 / prevHeight)) * phase
+      const dy =
+        ((landscape ? 0.016 : Math.min(0.073, 48 / prevHeight)) + 0.059 * widePortrait) * phase
       camera.setViewOffset(prevWidth, prevHeight, 0, dy * prevHeight, prevWidth, prevHeight)
     } else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
+    if (selected === 0 && (phase === 1 || phase === 0) && phase !== expanded)
+      renderer.shadowMap.needsUpdate = true
     expanded = phase
-    model.animate(camera, t, dt, selected, phase, minimal)
+    dusk = minimal ? Number(evening) : clamp(dusk + ((evening ? 1 : -1) * dt) / 1.45, 0, 1)
+    const light = smoothstep(dusk, 0, 1)
+    sun.color.lerpColors(morning, golden, light)
+    sun.intensity = 2.48 - 0.89 * light
+    ambient.intensity = 1.78 - 0.84 * light
+    fill.color.lerpColors(blue, lilac, light)
+    model.animate(camera, t, dt, selected, phase, minimal, light)
     renderer.render(scene, camera)
     redraw = false
   }
@@ -235,6 +274,7 @@ export function createStudio(
     if (!dead && !document.hidden) frame = requestAnimationFrame(redrawAt)
   }
   function clear() {
+    model.preview(-1)
     hint.hidden = true
     delete canvas.dataset.hit
   }
@@ -247,15 +287,15 @@ export function createStudio(
       return mesh.isMesh && !mesh.material.transparent
     })
     pickedPage = 0
+    let volume: number | undefined
     let node = hit?.object
     while (node) {
+      if (typeof node.userData.volume === 'number') volume = node.userData.volume
       if (typeof node.userData.stop === 'number') {
         const id = node.userData.stop as number
         if (id === 3 && hit) {
-          // Pick the chapter from the spine's position across the shelf.
-          const n = stops[3].pages
-          const x = node.worldToLocal(hit.point.clone()).x
-          pickedPage = (Math.round((x * n) / 3) + n) % n
+          const local = node.worldToLocal(hit.point.clone())
+          pickedPage = volume ?? bookAt(local.x, local.y)
         }
         return id
       }
@@ -276,6 +316,15 @@ export function createStudio(
     (e) => {
       if (e.button !== 0 || (modal && selected !== 0) || grab) return
       clear()
+      if (!beach && !modal && e.pointerType !== 'mouse' && nearby === 3 && pick(e) === 3) {
+        model.preview(pickedPage)
+        hint.hidden = false
+        hint.textContent = volumes[pickedPage].title
+        hint.style.left =
+          clamp(e.clientX - hint.offsetWidth / 2, 8, prevWidth - hint.offsetWidth - 8) + 'px'
+        hint.style.top = Math.max(66, e.clientY - 64) + 'px'
+        dirty()
+      }
       canvas.setPointerCapture(e.pointerId)
       grab = {
         x: e.clientX,
@@ -283,6 +332,7 @@ export function createStudio(
         id: e.pointerId,
         yaw: heading,
         orbit: orbitGoal,
+        elevation: heightGoal,
         pitch: tilt,
         lastX: e.clientX,
         at: e.timeStamp,
@@ -302,8 +352,10 @@ export function createStudio(
           dy = e.clientY - grab.y
         if (Math.hypot(dx, dy) > 5) grab.moved = true
         if (!grab.moved) return
+        if (!hint.hidden) clear()
         if (modal) {
-          orbitGoal = clamp(grab.orbit - dx / Math.min(618, prevWidth), -0.54, 0.54)
+          orbitGoal = grab.orbit - (dx * 4.35) / Math.min(810, prevWidth)
+          heightGoal = clamp(grab.elevation + dy / Math.max(400, prevHeight), -0.13, 0.44)
           dirty()
           return
         }
@@ -325,7 +377,9 @@ export function createStudio(
       }
       canvas.dataset.hit = 'true'
       hint.hidden = false
-      hint.textContent = stops[id].name + (id === 3 ? ' · ' + (pickedPage + 1) : '')
+      model.preview(id === 3 ? pickedPage : -1)
+      dirty()
+      hint.textContent = stops[id].name + (id === 3 ? ' · ' + volumes[pickedPage].title : '')
       hint.style.left = Math.min(prevWidth - hint.offsetWidth - 8, e.clientX + 18) + 'px'
       hint.style.top = Math.min(prevHeight - 58, e.clientY + 14) + 'px'
     },
@@ -370,6 +424,7 @@ export function createStudio(
     (e) => {
       if (grab?.id === e.pointerId) {
         grab = null
+        clear()
         velocity = 0
       }
     },
@@ -401,6 +456,32 @@ export function createStudio(
   play()
   return {
     reset,
+    tap(clientX: number, clientY: number, page: number) {
+      if (!modal || expanded < 0.92 || selected <= 0) return
+      const b = canvas.getBoundingClientRect()
+      pointer.set(((clientX - b.left) / b.width) * 2 - 1, 1 - ((clientY - b.top) / b.height) * 2)
+      ray.setFromCamera(pointer, camera)
+      // Screen and page UVs keep touch targets attached as the camera moves.
+      const hit = ray
+        .intersectObject(model.room, true)
+        .find((contact) => contact.object.userData.screen)
+      if (!hit?.uv) return
+      let node: T.Object3D | null = hit.object
+      while (node && node.userData.stop === undefined) node = node.parent
+      if (node?.userData.stop !== selected) return
+      const { x, y } = hit.uv,
+        kind = hit.object.userData.screen
+      const count = stops[selected].pages
+      if (kind === 'tablet' && y < 0.1) return Math.min(count - 1, Math.floor(x * count))
+      if (kind === 'phone' && y > 0.9 && x > 0.52) return page === 1 ? 0 : 1
+      if (kind === 'phone' && y < 0.21 && x < 0.55 && page < 2) return 2
+      const previous = kind === 'cover' || (kind !== 'page' && x < 0.35)
+      return (page + (previous ? -1 : 1) + count) % count
+    },
+    sunset(value: boolean) {
+      evening = value
+      dirty()
+    },
     beach(value: boolean) {
       if (beach === value) return
       beach = value
@@ -410,9 +491,13 @@ export function createStudio(
       coastHeading = heading
       if (value) tilt = -0.223
     },
+    full(value: boolean) {
+      fullBody = value
+      dirty()
+    },
     turn(direction: number) {
       if (modal && selected === 0) {
-        orbitGoal = clamp(orbitGoal + direction * 0.18, -0.54, 0.54)
+        orbitGoal += (direction * pi) / 6
         dirty()
         return
       }
@@ -433,7 +518,7 @@ export function createStudio(
       if (index !== null) {
         if (selected !== index && expanded > 0) focus = 0
         selected = index
-        orbitGoal = orbit = 0
+        orbitGoal = orbit = heightGoal = elevation = 0
         model.show(index, page)
       }
       velocity = 0

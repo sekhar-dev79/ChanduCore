@@ -1,4 +1,4 @@
-import { angleDelta, bearing, nearest, stops } from './stations'
+import { angleDelta, bearing, nearest, stops, bookAt } from './stations'
 import type { Studio } from './studio'
 
 // Six 90-degree views of the same studio for browsers without WebGL 2.
@@ -6,7 +6,7 @@ import type { Studio } from './studio'
 export function panorama(
   host: HTMLDivElement,
   minimal: boolean,
-  open: (i: number) => void,
+  open: (i: number, page?: number) => void,
   active: (i: number) => void,
 ): Studio {
   const view = document.createElement('div'),
@@ -118,11 +118,19 @@ export function panorama(
     const id = nearest(lon, x, z)
     if (
       Math.abs(angleDelta(lon, bearing(id, x, z))) <
-        [0.157, 0.32, 0.23, 0.34, 0.49, 0.25, 0.29][id] &&
-      Math.abs(lat - vertical(id)) < [0.212, 0.24, 0.3, 0.45, 0.39, 0.22, 0.32][id]
+        [0.217, 0.268, 0.23, 0.326, 0.49, 0.15, 0.29, 0.216, 0.073][id] &&
+      Math.abs(lat - vertical(id)) < [0.34, 0.24, 0.3, 0.36, 0.39, 0.22, 0.32, 0.221, 0.105][id]
     ) {
       aim(id)
-      open(id)
+      const run = 4.8 - x
+      const page =
+        id === 3
+          ? bookAt(
+              z - run / Math.tan(lon) - stops[3].anchor[2],
+              1.83 + (run * Math.tan(lat)) / Math.sin(lon) - stops[3].anchor[1],
+            )
+          : 0
+      open(id, page)
     }
   }
   view.onlostpointercapture = () => {
@@ -136,8 +144,17 @@ export function panorama(
   }
   return {
     aim,
+    tap() {
+      return undefined
+    },
+    sunset(value) {
+      view.classList.toggle('is-sunset', value)
+    },
     beach(value) {
       view.classList.toggle('is-beach', value)
+    },
+    full() {
+      /* The static panorama has a fixed viewpoint. */
     },
     turn(d) {
       target += d * 0.44

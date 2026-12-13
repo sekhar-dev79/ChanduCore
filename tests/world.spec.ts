@@ -58,7 +58,10 @@ test('direct 3D route supports stations, project selection, and context loss', a
   await expect(page.locator('.cw-cube img')).toHaveCount(6)
   await page.getByRole('button', { name: 'Room directory' }).click()
   await page.getByRole('button', { name: /Experience & education/ }).click()
-  await expect(world.getByText('Education & certification')).toBeVisible()
+  const books = world.getByRole('combobox', { name: 'Choose a book' })
+  await expect(books.locator('option')).toHaveCount(26)
+  await books.selectOption({ label: 'Java Full Stack Development' })
+  await expect(world.getByText('JSpiders, Hyderabad')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Classic View' }).click()
   await expect(page).toHaveURL(/\/$/)
@@ -112,7 +115,9 @@ test.describe('touchscreen', () => {
       'About',
       'Projects',
       'Skills',
-      'Experience & education',
+      'Bookcase',
+      'Laptop',
+      'Phone',
       'Studio & lab',
       'Résumé',
       'Contact',

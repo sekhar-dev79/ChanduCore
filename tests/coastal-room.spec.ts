@@ -8,7 +8,7 @@ test.use({
   },
 })
 
-test('drag, recenter and select all seven surfaces in a full rotation', async ({ page }) => {
+test('drag, recenter and select all nine surfaces in a full rotation', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -27,9 +27,11 @@ test('drag, recenter and select all seven surfaces in a full rotation', async ({
   await expect(world).toHaveAttribute('data-stop', 'projects')
   for (const [id, name] of [
     ['projects', 'Projects'],
+    ['phone', 'Phone'],
     ['skills', 'Skills'],
-    ['career', 'Experience & education'],
+    ['career', 'Bookcase'],
     ['lab', 'Studio & lab'],
+    ['laptop', 'Laptop'],
     ['resume', 'Résumé'],
     ['contact', 'Contact'],
     ['about', 'About'],
@@ -41,6 +43,17 @@ test('drag, recenter and select all seven surfaces in a full rotation', async ({
     await expect(page.locator('.cw-titlebar small')).toContainText(name)
     await expect(page.locator('.cw-viewport canvas')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
+    if (id === 'phone' || id === 'resume' || id === 'laptop') {
+      const titles = {
+        phone: ['DesiCalc', 'DesiCalc · Dark', 'Health calculator'],
+        resume: ['Profile', 'Experience', 'Education'],
+        laptop: ['GitHub Explorer', 'SmartDiff', 'SmartClipboard'],
+      }[id]
+      for (const [i, title] of titles.entries()) {
+        if (i) await page.keyboard.press('ArrowRight')
+        await expect(page.locator('.cw-titlebar h2')).toHaveText(title)
+      }
+    }
     if (id === 'career') {
       await page.keyboard.press('ArrowRight')
       await expect(page.locator('.cw-titlebar h2')).toHaveText('Full stack engineering')
@@ -71,7 +84,7 @@ test('phone taps select distinct chapters and swipes change the monitor', async 
     await page.goto('/3d')
     const world = page.locator('.cw')
     await expect(world).toHaveAttribute('data-status', 'ready', { timeout: 25000 })
-    for (const stop of ['skills', 'career']) {
+    for (const stop of ['phone', 'skills', 'career']) {
       await page.getByRole('button', { name: 'Next object' }).tap()
       await expect(world).toHaveAttribute('data-stop', stop)
     }
@@ -85,6 +98,19 @@ test('phone taps select distinct chapters and swipes change the monitor', async 
       await expect(title).toHaveCount(0)
     }
     expect(selected[0]).not.toBe(selected[1])
+    // Vertical position distinguishes the projects and skills shelves.
+    await page.touchscreen.tap(75, 338)
+    await expect(page.locator('.cw-titlebar h2')).toHaveText('TypingHorse')
+    await page.getByRole('button', { name: 'Back to room' }).tap()
+    await page.touchscreen.tap(196, 506)
+    await expect(page.locator('.cw-titlebar h2')).toHaveText('Mobile development')
+    await page.getByRole('button', { name: 'Browse books' }).tap()
+    const pick = page.getByRole('combobox', { name: 'Choose a book' })
+    await expect(pick.locator('option')).toHaveCount(26)
+    await pick.selectOption({ label: 'JSON Inspector' })
+    await page.getByRole('button', { name: 'Open book', exact: true }).tap()
+    await expect(page.locator('.cw-titlebar h2')).toHaveText('JSON Inspector')
+    await page.getByRole('button', { name: 'Back to room' }).tap()
     await page.getByRole('button', { name: 'Return to starting view' }).tap()
     await expect(world).toHaveAttribute('data-stop', 'projects')
     await page.touchscreen.tap(200, 395)
@@ -159,10 +185,18 @@ test('the avatar orbits independently of the studio and the beach has a return p
   await page.mouse.up()
   await expect(world).toHaveAttribute('data-stop', 'about')
   await expect.poll(async () => (await canvas.screenshot()).equals(face)).toBe(false)
+  await page.getByRole('button', { name: 'Full view' }).click()
+  await expect(page.getByRole('button', { name: 'Portrait', exact: true })).toBeVisible()
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight')
+  await expect(world).toHaveAttribute('data-stop', 'about')
   await page.getByRole('button', { name: 'Back to room' }).click()
   await expect(world).toHaveAttribute('data-stop', 'projects')
   await page.getByRole('button', { name: 'Beach', exact: true }).click()
   await expect(world).toHaveAttribute('data-view', 'beach')
+  await page.getByRole('button', { name: 'Sunset', exact: true }).click()
+  await expect(world).toHaveAttribute('data-light', 'sunset')
+  await page.getByRole('button', { name: 'Daylight', exact: true }).click()
+  await expect(world).toHaveAttribute('data-light', 'day')
   await page.mouse.click(253, 229)
   await expect(page.locator('.cw-detail')).toHaveCount(0)
   await page.getByRole('button', { name: 'Back to studio' }).click()

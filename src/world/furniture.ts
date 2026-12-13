@@ -312,9 +312,8 @@ export function shell(k: Kit, room: T.Group, f: ReturnType<typeof fittings>) {
   palm(7.11, -4.75, 5.59, 0.182)
   f.plant(room, -3.89, 0.012, -3.59, 2.06, 0)
   f.plant(room, 4.79, 0.012, -3.71, 1.54, 2)
-  f.plant(room, 2.81, 0.012, 3.91, 1.59, 2)
+  f.plant(room, 3.55, 0.012, 3.82, 1.46, 2)
   f.plant(room, -4.86, 0.012, 1.06, 1.71, 0)
-  f.chair(room, -4.1, 2.42, 1.95, 1.08)
-  f.chair(room, 3.04, 2.28, -2.34, 0.97)
+  f.chair(room, 2.32, 3.54, -2.51, 0.91)
   shade(room, 0, 0.008, 4.05, 9, 2.4)
 }

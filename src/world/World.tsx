@@ -12,6 +12,10 @@ import {
   FileText,
   Grid2X2,
   Monitor,
+  Laptop,
+  Smartphone,
+  Sun,
+  Sunset,
   Radio,
   RotateCcw,
   UserRound,
@@ -24,12 +28,22 @@ import { projects } from '../data/catalogue'
 import { experiments } from '../data/editorial'
 import { brands } from '../data/site'
 import Directory from './Directory'
-import { stops, volumes } from './stations'
+import { stops, volumes, tour, desktopApps, android, resumeParts } from './stations'
 import type { Studio } from './studio'
 import { panorama } from './panorama'
 import './world.css'
 
-const icons = [UserRound, Monitor, Atom, BookOpen, Clapperboard, FileText, Radio]
+const icons = [
+  UserRound,
+  Monitor,
+  Atom,
+  BookOpen,
+  Clapperboard,
+  FileText,
+  Radio,
+  Laptop,
+  Smartphone,
+]
 const wrap = (n: number, len: number) => (n + len) % len
 const number = (n: number) => String(n).padStart(2, '0')
 
@@ -46,7 +60,11 @@ function caption(id: number, page: number) {
     case 4:
       return page ? brands[page - 1].name : experiments[0].name
     case 5:
-      return profile.role
+      return resumeParts[page]
+    case 7:
+      return desktopApps[page].name
+    case 8:
+      return ['DesiCalc', 'DesiCalc · Dark', 'Health calculator'][page] ?? android.name
     default:
       return [profile.email, 'GitHub', 'LinkedIn'][page]
   }
@@ -58,6 +76,14 @@ function Action({ id, page }: { id: number; page: number }) {
     case 1:
       link = '/projects/' + projects[page].slug
       label = 'Case study'
+      break
+    case 7:
+      link = '/projects/' + desktopApps[page].slug
+      label = 'Case study'
+      break
+    case 8:
+      link = android.playStoreUrl ?? '/projects/' + android.slug
+      label = android.playStoreUrl ? 'Play Store' : 'Case study'
       break
     case 4:
       link = page ? brands[page - 1].url : '/ai-lab/' + experiments[0].slug
@@ -91,6 +117,8 @@ export default function World() {
     back = useRef<HTMLButtonElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'lite'>('loading')
   const [outside, setOutside] = useState(false)
+  const [dusk, setDusk] = useState(false)
+  const [full, setFull] = useState(false)
   const [active, setActive] = useState(1)
   const [opened, setOpened] = useState<number | null>(null)
   const [page, setPage] = useState(0)
@@ -103,6 +131,7 @@ export default function World() {
   const open = useCallback((index: number, chapter = 0) => {
     setSheet(null)
     setPage(chapter)
+    setFull(false)
     setOpened(index)
   }, [])
   const close = useCallback(() => {
@@ -119,7 +148,7 @@ export default function World() {
   )
   const step = useCallback(
     (direction: number) => {
-      studio.current?.aim(wrap(active + direction, stops.length))
+      studio.current?.aim(tour[wrap(tour.indexOf(active) + direction, tour.length)])
     },
     [active],
   )
@@ -164,6 +193,12 @@ export default function World() {
       studio.current = undefined
     }
   }, [minimal, open])
+  useEffect(() => {
+    studio.current?.full(full)
+  }, [full, status])
+  useEffect(() => {
+    studio.current?.sunset(dusk)
+  }, [dusk, status])
   useEffect(() => {
     studio.current?.beach(outside)
   }, [outside, status])
@@ -210,10 +245,11 @@ export default function World() {
   }
   const ready = status !== 'loading',
     wide = stop.pages > 1
-  const gesture = useRef<number | null>(null)
+  const gesture = useRef<{ x: number; y: number; id: number } | null>(null)
   return (
     <div
       data-status={status}
+      data-light={dusk ? 'sunset' : 'day'}
       data-view={outside ? 'beach' : 'studio'}
       data-stop={stop.id}
       className={'cw' + (opened !== null ? ' is-focused' : '') + (minimal ? ' is-still' : '')}
@@ -222,12 +258,20 @@ export default function World() {
         ref={host}
         className="cw-viewport"
         onPointerDown={(e) => {
-          if (opened !== null && wide) gesture.current = e.clientX
+          if (opened !== null && wide)
+            gesture.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
         }}
         onPointerUp={(e) => {
-          const dx = e.clientX - (gesture.current ?? e.clientX)
+          const start = gesture.current
           gesture.current = null
-          if (Math.abs(dx) > 45) flip(dx < 0 ? 1 : -1)
+          if (!start || start.id !== e.pointerId || opened === null) return
+          const dx = e.clientX - start.x,
+            dy = e.clientY - start.y
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) flip(dx < 0 ? 1 : -1)
+          else if (Math.hypot(dx, dy) < 7) {
+            const next = studio.current?.tap(e.clientX, e.clientY, page)
+            if (next !== undefined) setPage(next)
+          }
         }}
         onPointerCancel={() => {
           gesture.current = null
@@ -270,6 +314,10 @@ export default function World() {
               <ArrowLeft />
               Back to studio
             </button>
+            <button className="cw-primary" onClick={() => setDusk(!dusk)}>
+              {dusk ? <Sun /> : <Sunset />}
+              {dusk ? 'Daylight' : 'Sunset'}
+            </button>
           </div>
         </nav>
       )}
@@ -277,7 +325,13 @@ export default function World() {
         <nav className="cw-nav" aria-label="Explore the beach studio">
           <div className="cw-guide">
             <p className="cw-hint">
-              Drag to look around <i /> Tap objects
+              {active === 3 ? (
+                'Tap a spine to open a book'
+              ) : (
+                <>
+                  Drag to look around <i /> Tap objects
+                </>
+              )}
             </p>
             <button className="cw-beach" onClick={() => setOutside(true)}>
               <Waves /> Beach
@@ -303,7 +357,7 @@ export default function World() {
                 onClick={() => open(active)}
               >
                 <Icon />
-                <span key={active}>{stop.id === 'career' ? 'Experience' : stop.name}</span>
+                <span key={active}>{stop.name}</span>
               </button>
               <button aria-label="Next object" onClick={() => step(1)}>
                 <ChevronRight />
@@ -331,7 +385,8 @@ export default function World() {
             <div aria-live="polite" aria-atomic="true">
               <small>
                 {stop.name}
-                {id === 0 && status === 'ready' && '   /   Drag to orbit'}
+                {id === 3 && '   /   ' + volumes[page].shelf}
+                {id === 0 && status === 'ready' && '   /   Drag to orbit 360°'}
                 {wide ? '   /   ' + number(page + 1) + ' of ' + number(stop.pages) : ''}
               </small>
               <h2 key={page}>{caption(id, page)}</h2>
@@ -347,8 +402,11 @@ export default function World() {
               <ArrowLeft />
               Room
             </button>
+            {id === 0 && status === 'ready' && (
+              <button onClick={() => setFull(!full)}>{full ? 'Portrait' : 'Full view'}</button>
+            )}
             <button className="cw-primary" onClick={() => setSheet('read')}>
-              {id === 0 ? 'About me' : 'Read details'}
+              {id === 0 ? 'About me' : id === 3 ? 'Browse books' : 'Read details'}
             </button>
             <Action id={id} page={page} />
           </div>
@@ -376,7 +434,8 @@ export default function World() {
             </header>
             {sheet === 'menu' ? (
               <div className="cw-index">
-                {stops.map((s, i) => {
+                {tour.map((i) => {
+                  const s = stops[i]
                   const Symbol = icons[i]
                   return (
                     <button key={s.id} onClick={() => open(i)}>
@@ -392,7 +451,13 @@ export default function World() {
               </div>
             ) : (
               <div className="cw-copy">
-                <Directory station={stop} project={page} setProject={setPage} />
+                <Directory
+                  station={stop}
+                  project={page}
+                  setProject={setPage}
+                  volume={id === 3 ? page : undefined}
+                  onRead={status === 'ready' ? () => setSheet(null) : undefined}
+                />
               </div>
             )}
           </div>

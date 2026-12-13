@@ -1,6 +1,6 @@
 import * as T from 'three'
 import head from './head.json'
-import { type Kit, seed } from './surface'
+import { type Kit, seed, paper } from './surface'
 import type { Point } from './stations'
 
 type Section = [number, number, number, number, number]
@@ -97,17 +97,42 @@ export function portrait(k: Kit, seat: T.Group) {
   const face = mesh(headNode, headSurface, faceMat, 0, 0, 0)
   face.name = 'Chandra • face and jaw'
   face.castShadow = true
+  // Close the crown and shape the nape behind the measured front surface.
+  const hair = paint('#251f1e', 14, '#211b16')
+  orb(headNode, 0, 0.229, 0.022, 0.209, 0.104, 0.222, hair)
   const skull = patch(48, head.length - 1, (u, v, i, j) => {
     const [y, l, r, back, z] = head[j],
       theta = pi * u
     const p = photograph((l + r) / 2 + (r - l) * cos(theta) * 0.5, y, z)
-    p[2] -= 0.00085 * back * sin(theta)
-    p[3] = 0.5 + cos(theta) * 0.127
-    p[4] = 1 - (169 + v * 93 + sin(theta * 11 + v * 25) * 10) / 1403
+    const nape = T.MathUtils.smoothstep(y, 377, 584) * (1 - T.MathUtils.smoothstep(y, 590, 689))
+    const falloff = T.MathUtils.smoothstep(y, 469, 681)
+    const side = sin(theta)
+    const waves =
+      (0.0036 * sin(42 * theta + sin(17 * v) * 0.67) + 0.002 * sin(theta * 83 - v * 16)) *
+      (1 - falloff)
+    p[2] -= side * (0.00085 * back + waves + 0.029 * nape)
+    p[1] -= 0.018 * nape * side * side
+    p[3] = 0.5 + cos(theta) * 0.133 + 0.009 * sin(6 * v + 12 * theta)
+    p[4] = 1 - (157 + v * 112 + sin(theta * 13 + v * 17) * 12) / 1403
     return p
   })
   mesh(headNode, skull, faceMat, 0, 0, 0).castShadow = true
-  const hair = paint('#241d1c', 15, '#211b16')
+  // Soft clusters finish the hairline at the temples and behind both ears.
+  for (let i = 0; i < 37; i++) {
+    const a = 0.18 + ((pi - 0.36) * i) / 36
+    const depth = 0.102 + 0.034 * Math.sin(a)
+    orb(
+      headNode,
+      0.149 * cos(a),
+      -0.112 - 0.016 * sin(a) + 0.006 * cos(7 * a),
+      -depth * sin(a),
+      0.034,
+      0.055 + 0.015 * sin(a * 4),
+      0.044,
+      hair,
+      [0, a, 0.15 * cos(a)],
+    )
+  }
   const random = seed(28)
   for (let i = 0; i < 135; i++) {
     const a = random() * pi * 2,
@@ -120,17 +145,39 @@ export function portrait(k: Kit, seat: T.Group) {
       orb(headNode, x, y, z, 0.031 + random() * 0.022, 0.038, 0.056, hair, [random(), a, random()])
   }
   for (const side of [-1, 1]) {
-    const ear = patch(16, 22, (u, v) => {
-      const a = (u - 0.5) * pi
-      const x = 560 + side * (199 + 44 * cos(a) * Math.sqrt(Math.max(0, 1 - (v * 2 - 1) ** 2)))
-      const y = 441 + 133 * v
-      const z = -7 + 25 * sin(a) + 8 * sin(v * pi)
-      const p = photograph(x, y, z)
-      p[3] = (side < 0 ? Math.max(324, x) : Math.min(786, x)) / 1121
-      return p
-    })
-    mesh(headNode, ear, faceMat, 0, 0, 0)
-    orb(headNode, side * 0.167, -0.067, -0.018, 0.045, 0.114, 0.06, skin)
+    // Helix, concha and lobe in profile. Keep the original portrait at the front hairline.
+    const ear = group(headNode, side * 0.171, -0.065, -0.004)
+    const inner = paint('#ab5c3d')
+    orb(ear, 0, 0, 0, 0.044, 0.109, 0.057, skin)
+    orb(ear, side * 0.018, 0.002, -0.001, 0.011, 0.064, 0.034, inner)
+    orb(ear, side * 0.013, -0.039, 0.003, 0.025, 0.033, 0.03, skin)
+    const curve = new T.CatmullRomCurve3(
+      [
+        [0.0, -0.029, 0.022],
+        [0.017, 0.022, 0.024],
+        [0.013, 0.048, 0.01],
+        [0.013, 0.046, -0.023],
+        [0.015, 0.019, -0.031],
+        [0.014, -0.024, -0.021],
+        [0.009, -0.044, -0.004],
+      ].map(([x, y, z]) => new T.Vector3(side * x, y, z)),
+    )
+    mesh(ear, new T.TubeGeometry(curve, 26, 0.006, 7), skin, 0, 0, 0)
+    orb(ear, side * 0.022, -0.006, 0.013, 0.007, 0.023, 0.017, skin)
+    for (let i = 0; i < 9; i++) {
+      const h = i / 8
+      orb(
+        headNode,
+        side * (0.155 + 0.028 * h),
+        0.011 + 0.118 * h,
+        -0.004 - 0.013 * h,
+        0.032 + 0.018 * h,
+        0.034 + 0.016 * h,
+        0.055 + 0.054 * h,
+        hair,
+        [0.51, 0.09, 0.28],
+      )
+    }
   }
   function limb(parent: T.Group, pts: Point[], r: number[], m: T.Material, aspect = 1, crease = 0) {
     const el = mesh(parent, sweep(pts, r, aspect, crease), m, 0, 0, 0)
@@ -200,6 +247,12 @@ export function portrait(k: Kit, seat: T.Group) {
     })
   mesh(body, shirtPanel(true), shirtMat, 0, 0, 0).castShadow = true
   mesh(body, shirtPanel(false), shirt, 0, 0, 0)
+  const collar = patch(36, 8, (u, v) => {
+    const a = u * pi,
+      r = 0.119 + v * 0.025
+    return [r * cos(a), -0.252 - 0.063 * v + 0.056 * sin(a), -r * 0.91 * sin(a), u, v]
+  })
+  mesh(body, collar, shirt, 0, 0, 0)
   for (let j = 0; j < 2; j++)
     cyl(body, 0.002, -0.856 - j * 0.115, 0.211, 0.018, 0.007, rubber, [pi / 2, 0, 0])
   // Tailored rolled sleeves and the arm resting on the chair.
@@ -396,7 +449,33 @@ export function portrait(k: Kit, seat: T.Group) {
       0.038,
     )
     const shoe = group(leg, 0, -0.772, 0.665, s * 0.038)
-    bevel(shoe, 0, -0.101, 0, 0.207, 0.072, 0.485, '#daddd9')
+    const outline = new T.Shape()
+    outline.moveTo(0, -0.225)
+    outline.bezierCurveTo(0.106, -0.225, 0.093, -0.143, 0.092, -0.045)
+    outline.bezierCurveTo(0.098, 0.035, 0.144, 0.223, 0, 0.231)
+    outline.bezierCurveTo(-0.144, 0.223, -0.098, 0.035, -0.092, -0.045)
+    outline.bezierCurveTo(-0.093, -0.143, -0.106, -0.225, 0, -0.225)
+    const sole = mesh(
+      shoe,
+      new T.ExtrudeGeometry(outline, {
+        depth: 0.049,
+        bevelThickness: 0.009,
+        bevelSize: 0.007,
+        bevelSegments: 3,
+      }),
+      paint('#e2e6e3'),
+      0,
+      -0.077,
+      0.011,
+    )
+    sole.rotation.x = pi / 2
+    for (let j = 0; j < 9; j++)
+      bevel(shoe, 0, -0.135, -0.153 + j * 0.041, 0.168, 0.006, 0.018, '#bbc7c8')
+    for (const side of [-1, 1]) {
+      rod(shoe, [side * 0.102, -0.051, 0.066], [side * 0.102, -0.008, -0.065], 0.005, '#87989f')
+      rod(shoe, [side * 0.102, -0.062, 0.038], [side * 0.102, -0.019, -0.093], 0.005, '#a8b4bb')
+    }
+    bevel(shoe, 0, 0, -0.207, 0.072, 0.078, 0.013, '#3b5869')
     orb(shoe, 0, -0.048, 0.022, 0.209, 0.177, 0.45, shirt)
     orb(shoe, 0, 0.002, -0.092, 0.22, 0.212, 0.273, shirt)
     for (let i = 0; i < 5; i++)
@@ -418,13 +497,47 @@ export function portrait(k: Kit, seat: T.Group) {
     orb(chair, x, 0.057, z, 0.124, 0.105, 0.097, rubber)
   }
   bevel(chair, 0, 0.723, 0.06, 0.978, 0.151, 0.913, leather)
-  bevel(chair, 0, 1.207, -0.309, 1.06, 1.109, 0.217, rubber, [-0.123, 0, 0])
-  bevel(chair, 0, 1.247, -0.236, 0.981, 1.021, 0.157, leather, [-0.123, 0, 0])
+  // Curved shell, woven panels, piping and an articulated lumbar support.
+  const rest = group(chair, 0, 1.159, -0.304)
+  rest.rotation.x = -0.123
+  bevel(rest, 0, 0, 0, 1.037, 0.966, 0.154, rubber)
+  bevel(rest, 0, 0.004, 0.079, 0.992, 0.927, 0.134, leather)
+  const weave = paper(256, 256, (c) => {
+    c.fillStyle = '#212f3b'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 256; i += 4) {
+      c.fillStyle = '#334551'
+      c.fillRect(i, 0, 2, 256)
+      c.fillStyle = '#51616c'
+      c.fillRect(0, i, 256, 1)
+    }
+  })
+  weave.wrapS = weave.wrapT = T.RepeatWrapping
+  weave.repeat.set(2, 2)
+  const meshPad = coated(weave, 13, '#171b1a')
+  bevel(rest, 0, 0.033, -0.077, 0.948, 0.821, 0.049, meshPad)
+  for (const s of [-1, 1]) {
+    rod(rest, [s * 0.457, 0.381, -0.093], [s * 0.457, -0.368, -0.093], 0.008, '#648492')
+    rod(rest, [0, -0.163, -0.168], [s * 0.356, 0.176, -0.119], 0.033, aluminium)
+    cyl(rest, s * 0.356, 0.176, -0.125, 0.115, 0.048, leather, [pi / 2, 0, 0])
+    cyl(rest, s * 0.356, 0.176, -0.151, 0.056, 0.017, aluminium, [pi / 2, 0, 0])
+    for (let j = 0; j < 7; j++)
+      bevel(rest, s * 0.305, -0.199 + j * 0.021, -0.104, 0.276, 0.005, 0.007, '#1b2631')
+  }
+  bevel(rest, 0, -0.302, -0.149, 0.108, 0.526, 0.087, aluminium)
+  bevel(rest, 0, -0.146, -0.201, 0.185, 0.17, 0.052, rubber)
+  cyl(rest, 0, -0.139, -0.228, 0.084, 0.026, aluminium, [pi / 2, 0, 0])
+  bevel(chair, 0, 0.628, -0.202, 0.114, 0.086, 0.627, rubber)
+  bevel(chair, 0, 0.576, 0, 0.365, 0.121, 0.43, rubber)
+  cyl(chair, 0, 0.331, 0, 0.115, 0.312, rubber)
+  rod(chair, [0.088, 0.583, 0.009], [0.44, 0.579, -0.035], 0.019, aluminium)
+  bevel(chair, 0.444, 0.578, -0.033, 0.14, 0.046, 0.098, rubber)
   for (const s of [-1, 1]) {
     rod(chair, [s * 0.463, 0.665, 0], [s * 0.488, 0.967, 0.009], 0.031, aluminium)
     bevel(chair, s * 0.464, 0.956, 0.219, 0.162, 0.072, 0.651, leather)
   }
   shade(chair, 0, 0.014, 0.148, 2.2, 2.12)
+  for (const side of [-1, 1]) shade(chair, side * 0.277, 0.017, 0.674, 0.53, 0.84)
   return (t: number, focus: number, still: boolean) => {
     const motion = still ? 0 : 1
     const lift = motion * T.MathUtils.smoothstep(Math.cos(t * 0.724 - 3.2), 0.56, 0.99)

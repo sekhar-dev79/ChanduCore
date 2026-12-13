@@ -5,7 +5,8 @@ import { fittings, shell } from './furniture'
 import { panel } from './display'
 import { portrait } from './portrait'
 import { publications, sheet } from './library'
-import { stops, type Point } from './stations'
+import { bookcase } from './shelves'
+import { stops, volumes, type Point } from './stations'
 
 const pi = Math.PI
 type Target = { node: T.Group; w: number; h: number }
@@ -29,10 +30,10 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
     mesh,
   } = k
   const f = fittings(k),
-    { warm, bulb, amber, plant, books, lamp, table } = f
+    { bulb, amber, plant, lamp, table } = f
   const room = group(scene),
     targets: Target[] = []
-  const sky = horizon(scene, k.image('/room/bay.webp'))
+  const sky = horizon(scene, k)
   const pages = publications(k, invalidate)
   shell(k, room, f)
   const random = seed(1243)
@@ -92,7 +93,16 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
   bevel(pc, 0, -0.462, -0.074, 0.215, 0.472, 0.078, silver, [-0.18, 0, 0])
   shade(desk, -0.494, 0.995, -0.112, 0.99, 0.55)
   const roomImage = k.image('/room/rear.webp')
-  const display = panel(k, pc, 1.676, 1.048, 0.01, pages.make(1, 1700, 1063).map!, roomImage, true)
+  const display = panel(
+    k,
+    pc,
+    1.676,
+    1.048,
+    0.01,
+    pages.make(1, 1700, 1063).map!,
+    roomImage,
+    'monitor',
+  )
   cyl(pc, 0, 0.54, 0.03, 0.014, 0.007, '#566573', [pi / 2, 0, 0])
   box(pc, 0.756, -0.542, 0.033, 0.033, 0.004, 0.004, lit('#64e5fd'))
   target(1, pc, 1.784, 1.166, 0, 0, 0.015)
@@ -139,10 +149,32 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
     orb(speaker, 0, y, 0.19, r, r, 0.023, '#404951')
   }
   plant(desk, 1.354, 0.998, -0.216, 0.621, 0)
-  const phone = group(desk, 1.1, 1.024, 0.302, 0.27)
-  bevel(phone, 0, 0, 0, 0.234, 0.044, 0.443, graphite)
-  box(phone, 0, 0.023, 0, 0.208, 0.006, 0.396, '#0e1a2b')
-  shade(desk, 1.104, 0.997, 0.321, 0.389, 0.603)
+  const oceanImage = k.image('/room/front.webp')
+  const phone = station(8, -0.49)
+  const stand = group(phone, 0, -0.461, 0)
+  shade(stand, 0, 0.003, 0, 0.621, 0.457)
+  bevel(stand, 0, 0.017, 0, 0.404, 0.03, 0.32, graphite)
+  bevel(stand, 0, 0.212, -0.075, 0.081, 0.4, 0.058, silver, [-0.1, 0, 0])
+  cyl(stand, 0, 0.417, -0.085, 0.236, 0.1, graphite, [pi / 2, 0, 0])
+  bevel(stand, 0, 0.139, 0, 0.235, 0.02, 0.137, silver)
+  for (const x of [-0.089, 0.089]) bevel(stand, x, 0.153, 0.062, 0.052, 0.033, 0.016, graphite)
+  const handset = group(phone)
+  handset.rotation.x = -0.148
+  const mobileGlass = panel(
+    k,
+    handset,
+    0.277,
+    0.593,
+    0.023,
+    pages.make(8, 749, 1600).map!,
+    roomImage,
+    'phone',
+  )
+  cyl(handset, 0, 0.283, 0.026, 0.016, 0.004, '#090b13', [pi / 2, 0, 0])
+  cyl(handset, 0, 0.283, 0.029, 0.007, 0.002, '#2b425e', [pi / 2, 0, 0])
+  bevel(handset, -0.151, 0.071, 0, 0.008, 0.092, 0.018, silver)
+  bevel(handset, 0.151, 0.044, 0, 0.008, 0.066, 0.018, silver)
+  target(8, handset, 0.355, 0.694, 0, 0, 0.025)
 
   // A brass orbital machine with independently driven planetary axes.
   const science = station(2, -1.02)
@@ -184,49 +216,29 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
   info.rotation.x = -0.23
   bevel(info, 0, 0, 0, 1.24, 0.578, 0.083, brass)
   box(info, 0, 0, 0.036, 1.19, 0.533, 0.032, ink)
-  face(info, 0, 0, 0.054, 1.142, 0.459, pages.make(2, 1120, 450))
+  const skillsGlass = panel(
+    k,
+    info,
+    1.14,
+    0.458,
+    0.065,
+    pages.make(2, 1120, 450).map!,
+    roomImage,
+    'skills',
+  )
   target(2, science, 1.98, 2.14, 0, 0.2, 0.55)
 
   // The archive volume slides out, turns around its spine and opens.
   const archive = station(3, -pi / 2)
-  const wall = group(archive, 0, -1.52, -0.558)
-  box(wall, 0, 1.93, -0.302, 3.12, 3.86, 0.093, '#374954')
-  for (let i = 0; i < 7; i++) {
-    const yy = 0.124 + 0.583 * i
-    box(wall, 0, yy, 0, 3.18, 0.076, 0.62, board)
-    box(wall, 0, yy, 0.313, 3.18, 0.012, 0.009, brass)
-    if (i === 6) break
-    if (i !== 2) {
-      books(wall, -1.47, yy + 0.039, 0.053, i % 2 ? 2.8 : 1.69, 0.52)
-      if (!(i % 2)) {
-        for (let j = 0; j < 3; j++)
-          box(
-            wall,
-            0.916,
-            yy + 0.076 + j * 0.074,
-            0.033,
-            0.573,
-            0.067,
-            0.304,
-            [cream, pine, red][j],
-          )
-        orb(wall, 0.922, yy + 0.376, 0.054, 0.222, 0.222, 0.222, brass)
-      }
-    } else {
-      books(wall, -1.475, yy + 0.039, 0.055, 1.28, 0.516)
-      books(wall, 0.185, yy + 0.039, 0.052, 1.316, 0.51)
-    }
-    box(wall, 0, yy + 0.533, 0.242, 2.942, 0.016, 0.025, warm)
-  }
-  for (const x of [-1.536, 1.536]) box(wall, x, 1.93, 0, 0.096, 3.86, 0.67, board)
-  text(wall, 0, 3.824, 0.047, 1.99, 0.268, 'THE   ARCHIVE', '#2b3940', '#eeeeeb')
-  lampLight(wall, [0.06, 2.36, 0.83], '#fbe3bf', 2.21, 3.42)
+  const shelves = bookcase(k, archive)
+  lampLight(archive, [0.06, 1.75, 0.35], '#fff1d5', 1.88, 3.28)
+  const binding = coated(pine, 12, '#242321')
   const book = group(archive)
   book.userData.dynamic = true
-  box(book, 0, 0, -0.037, 0.39, 0.5, 0.083, pine)
+  box(book, 0, 0, -0.037, 0.39, 0.5, 0.083, binding)
   box(book, 0, 0, 0.018, 0.369, 0.481, 0.055, '#e9d4aa')
   const openPage = pages.make(3, 750, 1000, false)
-  face(book, 0, 0, 0.048, 0.354, 0.472, openPage)
+  face(book, 0, 0, 0.048, 0.354, 0.472, openPage).userData.screen = 'page'
   // Preserve the outgoing ink while the sheet bends around the binding.
   const inked = paper(750, 1000, () => {})
   const leaf = new T.PlaneGeometry(0.36, 0.474, 24, 4)
@@ -258,38 +270,49 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
     leaf.computeVertexNormals()
     leaf.computeBoundingSphere()
   }
-  box(book, -0.196, 0, 0, 0.038, 0.5, 0.159, pine)
+  box(book, -0.196, 0, 0, 0.038, 0.5, 0.159, binding)
   for (let i = 0; i < 4; i++)
     box(book, -0.197, (i < 2 ? -1 : 1) * (0.177 + (i % 2) * 0.036), 0, 0.041, 0.009, 0.162, brass)
-  const spine = text(book, -0.22, 0, 0, 0.295, 0.068, 'CAREER', '#1b473f', '#fce3a9')
+  const spine = text(book, -0.22, 0, 0, 0.295, 0.068, 'C S P', '#1b473f', '#fce3a9')
   spine.rotation.set(0, -pi / 2, pi / 2, 'YXZ')
   const lid = group(book, -0.193, 0, 0.057)
   lid.userData.dynamic = true
-  box(lid, 0.193, 0, 0, 0.386, 0.499, 0.022, pine)
+  box(lid, 0.193, 0, 0, 0.386, 0.499, 0.022, binding)
   box(lid, 0.199, 0, 0.013, 0.317, 0.422, 0.008, brass)
-  box(lid, 0.199, 0, 0.018, 0.297, 0.412, 0.005, pine)
+  box(lid, 0.199, 0, 0.018, 0.297, 0.412, 0.005, binding)
   text(lid, 0.199, 0, 0.024, 0.245, 0.077, 'C S P', '#184037', '#edc177')
-  const inside = paper(512, 680, (c) => {
+  const inside = paper(512, 680, () => {})
+  function imprint(id: number) {
+    const c = inside.image.getContext('2d')!
+    const v = volumes[id]
+    const color = shelves.positions[id].ink
+    binding.color.set(color)
     sheet(c)
     c.textAlign = 'center'
-    letters(c, 'Field notes', 256, 266, 57, '#3f2f22', 600, 450, 'Georgia,serif')
-    letters(c, 'CHANDRA SEKHAR PINNINTI', 256, 392, 22, '#864923', 600, 436, 'monospace')
-    letters(c, '✦', 256, 155, 63, '#be8042')
-  })
-  face(lid, 0.193, 0, -0.013, 0.352, 0.468, lit(inside), [0, pi, 0])
+    letters(c, v.shelf.toUpperCase(), 256, 146, 29, color, 700, 386, 'monospace')
+    letters(c, v.label, 256, 318, 59, color, 700, 428, 'Georgia,serif')
+    letters(
+      c,
+      'No. ' + String(id + 1).padStart(2, '0'),
+      256,
+      404,
+      28,
+      color,
+      500,
+      364,
+      'Georgia,serif',
+    )
+    letters(c, 'CHANDRA SEKHAR PINNINTI', 256, 560, 22, color, 600, 421, 'monospace')
+    c.strokeStyle = color
+    c.lineWidth = 2
+    c.strokeRect(37, 42, 438, 596)
+    inside.needsUpdate = true
+  }
+  face(lid, 0.193, 0, -0.013, 0.352, 0.468, lit(inside), [0, pi, 0]).userData.screen = 'cover'
   target(3, archive, 0.45, 0.554, -0.013, 0.024, 0.41)
 
   const cinema = station(4, pi)
-  const cloth = panel(
-    k,
-    cinema,
-    3.2,
-    1.8,
-    0,
-    pages.make(4, 1440, 810).map!,
-    k.image('/room/front.webp'),
-    false,
-  )
+  const cloth = panel(k, cinema, 3.2, 1.8, 0, pages.make(4, 1440, 810).map!, oceanImage, 'tv')
   target(4, cinema, 3.35, 1.97)
   const consoleTable = group(cinema, 0, -2.14, 0.398)
   table(consoleTable, 4.075, 0.712, 0.766)
@@ -327,26 +350,66 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
   }
   bevel(couch, 0, 0.294, 0, 2.57, 0.292, 0.982, pine)
   shade(couch, 0, 0.009, 0, 3.92, 1.91)
-  // Writing slope with a loose résumé held by a polished brass clip.
-  const study = station(5, 2.48)
-  const secretary = group(study, 0, -1.27, 0)
-  table(secretary, 2.17, 1.12, 0.91)
-  lamp(secretary, 0.716, 0.913, -0.239, 0.76)
-  lampLight(secretary, [0.42, 1.461, 0.02], '#ffb469', 0.9, 1.87)
-  for (let i = 0; i < 3; i++)
-    box(secretary, -0.749, 0.96 + i * 0.084, -0.03, 0.438, 0.08, 0.61, [pine, cream, red][i], [
-      0,
-      i * 0.12,
-      0,
-    ])
-  const pad = group(study, 0, -0.024, 0.06)
-  pad.userData.dynamic = true
-  bevel(pad, 0, 0, 0, 0.739, 0.942, 0.039, '#465964')
-  box(pad, 0, 0, 0.022, 0.644, 0.859, 0.013, '#ecd3ae')
-  face(pad, 0, 0, 0.031, 0.64, 0.854, pages.make(5, 750, 1000, false))
-  bevel(pad, 0, 0.402, 0.051, 0.239, 0.076, 0.039, brass)
-  ring(pad, 0, 0.454, 0.047, 0.046, 0.012, brass, [0, 0, 0])
-  target(5, study, 0.8, 1.04, 0, 0.139, 0.216)
+  // A hinged laptop and a portrait tablet on the writing desk.
+  const secretary = group(room, -3.055, 0, 3.241, 2.48)
+  table(secretary, 2.87, 1.175, 0.91)
+  lamp(secretary, 1.175, 0.913, -0.196, 0.69)
+  lampLight(secretary, [1.031, 1.583, 0.193], '#ffe1ba', 1.22, 1.94)
+  const study = station(5, 2.55)
+  const easel = group(study, 0, -0.601, 0)
+  bevel(easel, 0, 0.026, 0, 0.579, 0.05, 0.484, graphite)
+  shade(easel, 0, 0.001, 0.062, 0.965, 0.844)
+  bevel(easel, 0, 0.318, -0.134, 0.161, 0.582, 0.048, silver, [-0.18, 0, 0])
+  cyl(easel, 0, 0.559, -0.127, 0.32, 0.159, graphite, [pi / 2, 0, 0])
+  const pad = group(study)
+  pad.rotation.x = -0.163
+  const resumeGlass = panel(
+    k,
+    pad,
+    0.705,
+    0.94,
+    0.023,
+    pages.make(5, 900, 1200).map!,
+    oceanImage,
+    'tablet',
+  )
+  cyl(pad, 0, 0.482, 0.035, 0.013, 0.005, '#34485a', [pi / 2, 0, 0])
+  bevel(pad, 0.381, 0.262, -0.002, 0.011, 0.093, 0.017, silver)
+  target(5, pad, 0.845, 1.09, 0, 0, 0.03)
+  const notebook = station(7, 2.41)
+  const base = group(notebook, 0, -0.444, 0.004)
+  shade(base, 0, 0.003, 0.089, 1.922, 1.202)
+  bevel(base, 0, 0.026, 0.075, 1.322, 0.05, 0.822, silver)
+  bevel(base, 0, 0.053, -0.049, 1.241, 0.007, 0.438, graphite)
+  bevel(base, 0, 0.053, 0.328, 0.475, 0.007, 0.228, '#929ea4')
+  bevel(base, 0, 0.057, 0.328, 0.469, 0.003, 0.221, '#c3ced2')
+  for (const sign of [-1, 1]) {
+    cyl(base, sign * 0.43, 0.073, -0.302, 0.052, 0.281, graphite, [0, 0, pi / 2])
+    bevel(base, sign * 0.663, 0.039, -0.205, 0.004, 0.014, 0.082, ink)
+  }
+  for (let j = 0; j < 6; j++)
+    for (let i = 0; i < 14; i++) {
+      if (j === 5 && i > 3 && i < 10) continue
+      const space = j === 5 && i === 3
+      const x = ((space ? 6 : i) - 6.5) * 0.086
+      bevel(base, x, 0.066, -0.227 + j * 0.07, space ? 0.594 : 0.079, 0.019, 0.061, '#1c252d')
+      if (!space) box(base, x, 0.076, -0.224 + j * 0.07, 0.014, 0.002, 0.006, '#a1b8c8')
+    }
+  const hinge = group(base, 0, 0.089, -0.297)
+  hinge.rotation.x = -0.18
+  const laptop = group(hinge, 0, 0.385, 0)
+  const laptopGlass = panel(
+    k,
+    laptop,
+    1.255,
+    0.744,
+    0.022,
+    pages.make(7, 1350, 800).map!,
+    oceanImage,
+    'laptop',
+  )
+  cyl(laptop, 0, 0.38, 0.034, 0.009, 0.003, '#364d5a', [pi / 2, 0, 0])
+  target(7, laptop, 1.399, 0.887, 0, -0.019, 0.028)
   // A tabletop shortwave set with its own tuning display and a coiled mic lead.
   const radio = station(6, 1.48)
   const sideTable = group(radio, 0, -1.42, 0)
@@ -354,7 +417,17 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
   bevel(radio, 0, 0, 0, 1.687, 0.773, 0.592, silver)
   box(radio, 0, 0, 0.293, 1.576, 0.693, 0.033, brass)
   box(radio, 0, 0, 0.317, 1.547, 0.663, 0.025, '#23313b')
-  face(radio, -0.198, 0.063, 0.341, 1.027, 0.385, pages.make(6, 1024, 384))
+  const dialPanel = group(radio, -0.198, 0.063, 0.346)
+  const radioGlass = panel(
+    k,
+    dialPanel,
+    1.027,
+    0.385,
+    0.009,
+    pages.make(6, 1024, 384).map!,
+    roomImage,
+    'tuner',
+  )
   for (let i = 0; i < 12; i++) box(radio, 0.545, 0.236 - i * 0.043, 0.336, 0.347, 0.022, 0.023, ink)
   for (let i = 0; i < 7; i++)
     cyl(radio, -0.427 + i * 0.096, -0.224, 0.36, 0.049, 0.046, i === 0 ? amber : steel, [
@@ -362,7 +435,7 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
       0,
       0,
     ])
-  const sweep = face(radio, -0.67, -0.04, 0.343, 0.032, 0.105, lit('#c6ff89'))
+  const sweep = face(radio, -0.67, -0.04, 0.357, 0.009, 0.105, lit('#c6ff89'))
   sweep.material.transparent = true
   sweep.material.blending = T.AdditiveBlending
   sweep.material.depthWrite = false
@@ -441,6 +514,7 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
         turn = 0
       }
       chapter = page
+      imprint(page)
     }
     pages.show(index, page)
     if (index === 1) program = page
@@ -454,22 +528,25 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
     selected: number,
     focus: number,
     minimal: boolean,
+    sunset = 0,
   ) {
-    sky(camera, t)
+    sky(camera, t, sunset)
     chandu(t, selected === 0 ? focus : 0, minimal)
     const open = selected === 3 ? focus : 0,
       writing = selected === 5 ? focus : 0
     reading = open > 0.91 && !minimal
     if (!reading) turn = 1
     turnLeaf(dt)
-    const lift = T.MathUtils.smoothstep(open, 0, 0.62)
-    const angle = T.MathUtils.smoothstep(open, 0.18, 0.74)
-    const hinge = T.MathUtils.smoothstep(open, 0.37, 1)
-    book.position.set(-0.019 * lift, 0.025 + 0.071 * Math.sin(pi * lift), -0.366 + 0.735 * lift)
-    book.rotation.y = ((1 - angle) * pi) / 2
-    lid.rotation.y = -2.92 * hinge
-    pad.rotation.x = -1.03 + writing * 0.94
-    pad.position.set(0, -0.084 + 0.205 * writing, 0.081 + writing * 0.083)
+    shelves.animate(book, lid, chapter, open)
+    pad.rotation.x = -0.163 + 0.114 * writing
+    hinge.rotation.x = -0.22 + (selected === 7 ? 0.159 * focus : 0)
+    flash = minimal ? 0 : Math.max(0, flash - dt * 3.7)
+    const exposure = (id: number) => 1 - (selected === id ? flash * 0.41 : 0)
+    skillsGlass(t, exposure(2))
+    resumeGlass(t, exposure(5))
+    radioGlass(t, exposure(6))
+    laptopGlass(t, exposure(7))
+    mobileGlass(t, exposure(8))
     orbits.forEach((g, i) => (g.rotation.y = t * (0.57 - 0.119 * i) + i * 2.61))
 
     const time = (Date.now() / 1000 + 19800) % 43200
@@ -481,7 +558,6 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
     sweep.visible = !minimal
     sweep.position.x = -0.654 + 0.92 * sweepPhase
     sweep.material.opacity = 0.17 * Math.sin(pi * sweepPhase)
-    flash = minimal ? 0 : Math.max(0, flash - dt * 3.7)
     display(t, 1 - (selected === 1 ? flash * 0.66 : 0), program === 0)
     screenLight.intensity = 0.18 + 0.035 * Math.sin(t * 2)
     cloth(t, 0.98 - (selected === 4 ? flash * 0.63 : 0))
@@ -491,6 +567,12 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
   return {
     room,
     targets,
+    preview: shelves.preview,
+    prepare(focus: number) {
+      // Roll the chair away from the desk to clear a full circle for the camera.
+      frame.position.x = stops[0].anchor[0] + 0.54 * focus
+      frame.position.z = stops[0].anchor[2] + 1.49 * focus
+    },
     animate,
     show,
     dispose() {

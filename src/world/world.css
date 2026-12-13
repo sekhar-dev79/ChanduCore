@@ -664,3 +664,24 @@
   transition: none !important;
   animation: none !important;
 }
+
+.cw-panorama.is-beach.is-sunset {
+  background-image: url('/room/sunset.webp');
+}
+.cw-object-hint {
+  max-width: calc(100% - 16px);
+}
+.cw-copy .cw-more {
+  gap: 8px;
+}
+.cw-copy .cw-more svg {
+  width: 17px;
+}
+@media (max-width: 365px) {
+  .cw-actions > * {
+    padding: 0 9px;
+  }
+  .cw-titlebar small {
+    letter-spacing: 0.04em;
+  }
+}

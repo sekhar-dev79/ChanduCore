@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, Download } from 'lucide-react'
+import { ArrowUpRight, Download, BookOpen } from 'lucide-react'
 import { projects } from '../data/catalogue'
 import { articles, experiments, labTopics } from '../data/editorial'
 import {
@@ -12,7 +12,7 @@ import {
   skills,
 } from '../data/profile'
 import { brands } from '../data/site'
-import { volumes, type Station } from './stations'
+import { volumes, shelves, android, phoneGallery, desktopApps, type Station } from './stations'
 
 function Projects({ index, change }: { index: number; change: (index: number) => void }) {
   const item = projects[index]
@@ -95,11 +95,13 @@ export default function Directory({
   project,
   setProject,
   volume,
+  onRead,
 }: {
   station: Station
   project: number
   setProject: (index: number) => void
   volume?: number
+  onRead?: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
   switch (station.id) {
@@ -159,6 +161,42 @@ export default function Directory({
           {expanded && introduction.slice(3).map((line) => <p key={line}>{line}</p>)}
         </>
       )
+    case 'phone':
+    case 'laptop': {
+      const mobile = station.id === 'phone'
+      const item = mobile ? android : desktopApps[project]
+      const image = mobile ? phoneGallery[project] : item.gallery?.[0]
+      return (
+        <>
+          <label className="cw-select">
+            {mobile ? 'DesiCalc screens' : 'Desktop applications'}
+            <select value={project} onChange={(e) => setProject(Number(e.target.value))}>
+              {(mobile ? phoneGallery.map((g) => g.alt) : desktopApps.map((app) => app.name)).map(
+                (label, i) => (
+                  <option key={i} value={i}>
+                    {label}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+          {image && <img className="cw-preview" src={image.src} alt={image.alt} />}
+          <h3>{item.name}</h3>
+          <p>{item.overview}</p>
+          <p className="cw-tags">{item.technologies.join(' · ')}</p>
+          <div className="cw-links">
+            <a href={'/projects/' + item.slug} target="_blank" rel="noreferrer">
+              Case study <ArrowUpRight />
+            </a>
+            {item.playStoreUrl && (
+              <a href={item.playStoreUrl} target="_blank" rel="noreferrer">
+                Play Store <ArrowUpRight />
+              </a>
+            )}
+          </div>
+        </>
+      )
+    }
     case 'projects':
       return <Projects index={project} change={setProject} />
     case 'skills':
@@ -175,13 +213,50 @@ export default function Directory({
     case 'career':
       if (volume !== undefined) {
         const entry = volumes[volume]
+        const item = projects.find((p) => entry.title === p.name)
         return (
           <>
+            <label className="cw-select">
+              Choose a book
+              <select value={volume} onChange={(e) => setProject(Number(e.target.value))}>
+                {shelves.map((shelf) => (
+                  <optgroup key={shelf.title} label={shelf.title}>
+                    {[...shelf.ids]
+                      .sort((a, b) => a - b)
+                      .map((n) => (
+                        <option key={n} value={n}>
+                          {volumes[n].title}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            {onRead && (
+              <button className="cw-more" onClick={onRead}>
+                Open book <BookOpen />
+              </button>
+            )}
             <h3>{entry.title}</h3>
             <p className="cw-tags">{entry.subtitle}</p>
-            {entry.lines.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
+            {entry.shelf === 'Skills' ? (
+              <ul>
+                {entry.lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            ) : item ? (
+              <>
+                <p>{item.overview}</p>
+                <p>{item.technologies.join(' · ')}</p>
+                <a href={'/projects/' + item.slug} target="_blank" rel="noreferrer">
+                  Case study <ArrowUpRight />
+                </a>
+              </>
+            ) : (
+              entry.lines.map((line) => <p key={line}>{line}</p>)
+            )}
+            {entry.shelf === 'Experience' && <Resume />}
           </>
         )
       }
