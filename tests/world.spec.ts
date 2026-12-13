@@ -123,7 +123,10 @@ test.describe('touchscreen', () => {
       'Contact',
     ]) {
       await page.getByRole('button', { name: 'Room directory' }).tap()
-      await page.locator('.cw-index button').filter({ hasText: name }).tap()
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: new RegExp('^' + name + ' ') })
+        .tap()
       await expect(page.locator('.cw-titlebar small')).toContainText(name)
       const nav = page.locator('.cw-actions')
       expect(await nav.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(320)
