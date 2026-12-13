@@ -44,7 +44,43 @@ function volume(origin: Point, step: number) {
   function chain(points: Joint[], k = 8) {
     for (let i = 1; i < points.length; i++) brush(points[i - 1], points[i], k)
   }
+  // When fingertips touch at opposite corners of a voxel face the
+  // surface would cross the same edge twice. Separate the shallower
+  // sample in each such pair to keep the skin continuous at the crease.
+  function separateContacts() {
+    const changed: number[] = []
+    const check = (i: number, a: number, b: number) => {
+      const j = i + a,
+        l = i + b,
+        d = j + b
+      const inside = grid[i] < 0
+      if (grid[j] < 0 === inside || grid[l] < 0 === inside || grid[d] < 0 !== inside) return
+      const first = inside ? i : j
+      const second = inside ? d : l
+      const k = grid[first] > grid[second] ? first : second
+      grid[k] = 0.12 * step
+      changed.push(k)
+    }
+    // The border is always empty. Recheck only faces incident to a
+    // modified corner, since each pass removes one inside sample.
+    const axes = [1, n, layer, 1]
+    for (let i = layer; i < grid.length - layer - n - 1; i++) {
+      if (Math.abs(grid[i]) > 2 * step) continue
+      for (let j = 0; j < 3; j++) check(i, axes[j], axes[j + 1])
+    }
+    for (const i of changed) {
+      for (let j = 0; j < 3; j++) {
+        const a = axes[j],
+          b = axes[j + 1]
+        check(i, a, b)
+        check(i - a, a, b)
+        check(i - b, a, b)
+        check(i - a - b, a, b)
+      }
+    }
+  }
   function surface() {
+    separateContacts()
     const points: number[] = [],
       faces: number[] = [],
       cells = new Uint32Array(grid.length)
@@ -133,11 +169,9 @@ function volume(origin: Point, step: number) {
   return { chain, surface }
 }
 
-export function sculptHand(k: Kit, parent: T.Group, grip: boolean) {
+export function handGeometry(grip: boolean) {
   const { chain, surface } = grip ? volume([-106, -92, -81], 3.43) : volume([-136, -189, -79], 4.26)
-  const nail = k.coated('#fff', 24, '#52362b')
-  nail.side = T.DoubleSide
-  nail.vertexColors = true
+  const nails: T.BufferGeometry[] = []
   function finger(path: Joint[], outward?: Point) {
     chain(path, 4.7)
     if (!outward) return
@@ -172,7 +206,7 @@ export function sculptHand(k: Kit, parent: T.Group, grip: boolean) {
           .multiplyScalar(0.99 - 0.18 * bell((v - 0.98) * 10)),
       true,
     )
-    k.mesh(parent, geo, nail, 0, 0, 0)
+    nails.push(geo)
   }
   if (grip) {
     // Thenar pad and oblique metacarpals. The index and middle finger
@@ -316,9 +350,18 @@ export function sculptHand(k: Kit, parent: T.Group, grip: boolean) {
       [-1, 0.4, 0.24],
     )
   }
+  return { surface: surface(), nails }
+}
+
+export function sculptHand(k: Kit, parent: T.Group, grip: boolean) {
+  const { surface, nails } = handGeometry(grip)
+  const nail = k.coated('#fff', 24, '#52362b')
+  nail.side = T.DoubleSide
+  nail.vertexColors = true
+  for (const geo of nails) k.mesh(parent, geo, nail, 0, 0, 0)
   const skin = k.coated('#fff', 14, '#351f16')
   skin.vertexColors = true
-  const m = k.mesh(parent, surface(), skin, 0, 0, 0)
+  const m = k.mesh(parent, surface, skin, 0, 0, 0)
   m.castShadow = m.receiveShadow = true
   m.name = grip ? 'Coffee • flexed grip' : 'Relaxed hand'
 }
