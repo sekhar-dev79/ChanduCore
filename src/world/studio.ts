@@ -27,12 +27,12 @@ export function createStudio(
   renderer.shadowMap.needsUpdate = true
   renderer.setClearColor('#151527')
   const scene = new T.Scene()
-  scene.add(new T.HemisphereLight('#f6e3fa', '#c89d96', 1.08))
-  const sun = new T.DirectionalLight('#ffc18b', 2.29)
+  scene.add(new T.HemisphereLight('#fffdfa', '#ebdece', 1.78))
+  const sun = new T.DirectionalLight('#fff1d3', 2.48)
   sun.position.set(-6.1, 5.5, -9)
   sun.castShadow = true
-  const fill = new T.DirectionalLight('#b7caff', 0.58)
-  fill.position.set(2, 3, 0)
+  const fill = new T.DirectionalLight('#f5f9ff', 1.07)
+  fill.position.set(2, 3, 5)
   sun.shadow.mapSize.setScalar(1536)
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 5, bottom: -5, near: 0.1, far: 25 })
   sun.shadow.normalBias = 0.012
@@ -63,10 +63,16 @@ export function createStudio(
     up = new T.Vector3(0, 1, 0),
     matrix = new T.Matrix4()
   let yaw = 0,
-    pitch = -0.076,
+    pitch = -0.118,
     heading = 0,
     tilt = pitch,
     velocity = 0
+  const terrace = new T.Vector3(0, 1.72, -4.89)
+  let beach = false,
+    crossing = 0,
+    coastHeading = 0
+  let orbit = 0,
+    orbitGoal = 0
   let pickedPage = 0
   let selected = -1,
     modal = false,
@@ -87,6 +93,7 @@ export function createStudio(
     x: number
     y: number
     yaw: number
+    orbit: number
     pitch: number
     at: number
     lastX: number
@@ -106,7 +113,7 @@ export function createStudio(
     renderer.setSize(w, h, false)
     home.set(
       -0.155 * clamp((1.14 - camera.aspect) * 1.7, 0, 1),
-      1.67,
+      1.83,
       clamp((1.2 - camera.aspect) * 1.52 + 0.38, 0.34, 1.55),
     )
     if (first || !moved) walk.copy(home)
@@ -130,6 +137,8 @@ export function createStudio(
       !!grab ||
       Math.abs(velocity) > 0.004 ||
       Math.abs(yaw - heading) > 0.0004 ||
+      crossing !== Number(beach) ||
+      Math.abs(orbit - orbitGoal) > 0.0004 ||
       focus !== Number(modal) ||
       origin.distanceToSquared(walk) > 0.0001
     if (!redraw && !moving && elapsed < (minimal ? 1000 : 1000 / 30 - 1)) return
@@ -146,6 +155,11 @@ export function createStudio(
       heading += velocity * dt
       velocity *= Math.exp(-dt * 6)
     }
+    if (beach) {
+      heading = clamp(heading, coastHeading - 1.02, coastHeading + 1.02)
+      tilt = clamp(tilt, -0.64, 0.25)
+    }
+    orbit = lerp(orbit, orbitGoal, ease)
     yaw = lerp(yaw, heading, grab?.moved ? 0.78 : ease)
     pitch = lerp(pitch, tilt, ease)
     origin.lerp(walk, minimal ? 1 : 1 - Math.exp(-dt * 5.4))
@@ -166,6 +180,12 @@ export function createStudio(
     camera.position.y += arrival * 0.26
     camera.position.z += arrival * 0.235
     camera.rotation.set(pitch + 0.063 * arrival, -yaw + 0.164 * arrival, 0, 'YXZ')
+    // Arc above the desk and through the open doors to the beach.
+    crossing = minimal ? Number(beach) : clamp(crossing + ((beach ? 1 : -1) * dt) / 1.82, 0, 1)
+    const outside = smoothstep(crossing, 0, 1)
+    camera.position.lerp(terrace, outside)
+    camera.position.y += Math.sin(pi * outside) * 1.13
+    camera.fov = lerp(wide, clamp(wide, 57, 78), outside)
     focus = minimal ? Number(modal) : clamp(focus + (modal ? dt / 1.32 : -dt / 1.04), 0, 1)
     const phase = smoothstep(focus, 0, 1)
     if (selected >= 0 && focus > 0) {
@@ -173,6 +193,7 @@ export function createStudio(
       item.node.getWorldPosition(center)
       item.node.getWorldQuaternion(rotation)
       facing.set(0, 0, 1).applyQuaternion(rotation)
+      if (selected === 0) facing.applyAxisAngle(up, orbit)
       // Fit the real surface inside the clear region between the two HUD rails.
       // A narrow phone needs a wider lens, not a position behind the opposite wall.
       const width = clamp(1 - 34 / prevWidth, 0.81, 0.94)
@@ -247,13 +268,13 @@ export function createStudio(
     walk.copy(home)
     velocity = 0
     heading += angleDelta(0, heading)
-    tilt = -0.076
+    tilt = -0.118
     dirty()
   }
   canvas.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.button !== 0 || modal || grab) return
+      if (e.button !== 0 || (modal && selected !== 0) || grab) return
       clear()
       canvas.setPointerCapture(e.pointerId)
       grab = {
@@ -261,6 +282,7 @@ export function createStudio(
         y: e.clientY,
         id: e.pointerId,
         yaw: heading,
+        orbit: orbitGoal,
         pitch: tilt,
         lastX: e.clientX,
         at: e.timeStamp,
@@ -273,13 +295,18 @@ export function createStudio(
   canvas.addEventListener(
     'pointermove',
     (e) => {
-      if (modal) return
+      if (modal && selected !== 0) return
       if (grab) {
         if (e.pointerId !== grab.id) return
         const dx = e.clientX - grab.x,
           dy = e.clientY - grab.y
         if (Math.hypot(dx, dy) > 5) grab.moved = true
         if (!grab.moved) return
+        if (modal) {
+          orbitGoal = clamp(grab.orbit - dx / Math.min(618, prevWidth), -0.54, 0.54)
+          dirty()
+          return
+        }
         const sensitivity = 2.72 / Math.max(385, Math.min(1050, prevWidth))
         const delta = Math.max(7, e.timeStamp - grab.at)
         heading = grab.yaw - dx * sensitivity
@@ -290,7 +317,7 @@ export function createStudio(
         dirty()
         return
       }
-      if (e.pointerType !== 'mouse' || expanded > 0.09) return
+      if (beach || crossing > 0 || modal || e.pointerType !== 'mouse' || expanded > 0.09) return
       const id = pick(e)
       if (id < 0) {
         clear()
@@ -313,6 +340,8 @@ export function createStudio(
       if (minimal || e.timeStamp - start.at > 85) velocity = 0
       if (
         start.moved ||
+        beach ||
+        crossing > 0 ||
         Math.hypot(start.x - e.clientX, start.y - e.clientY) > 6 ||
         modal ||
         expanded > 0.1
@@ -327,7 +356,7 @@ export function createStudio(
         const floor = ray.ray.intersectPlane(new T.Plane(up, 0), new T.Vector3())
         if (floor && Math.abs(floor.x) < 3.48 && Math.abs(floor.z) < 2.45) {
           walk.x = clamp(floor.x, -2.62, 2.37)
-          walk.z = clamp(floor.z, -1.36, 1.69)
+          walk.z = clamp(floor.z, walk.x > -1.93 && walk.x < 0.12 ? -0.33 : -1.36, 1.69)
           moved = true
           tilt = -0.072
           dirty()
@@ -350,7 +379,7 @@ export function createStudio(
   canvas.addEventListener(
     'wheel',
     (e) => {
-      if (modal) return
+      if (modal || beach) return
       e.preventDefault()
       clear()
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -372,7 +401,21 @@ export function createStudio(
   play()
   return {
     reset,
+    beach(value: boolean) {
+      if (beach === value) return
+      beach = value
+      grab = null
+      clear()
+      reset()
+      coastHeading = heading
+      if (value) tilt = -0.223
+    },
     turn(direction: number) {
+      if (modal && selected === 0) {
+        orbitGoal = clamp(orbitGoal + direction * 0.18, -0.54, 0.54)
+        dirty()
+        return
+      }
       heading += direction * 0.44
       velocity = 0
       clear()
@@ -390,6 +433,7 @@ export function createStudio(
       if (index !== null) {
         if (selected !== index && expanded > 0) focus = 0
         selected = index
+        orbitGoal = orbit = 0
         model.show(index, page)
       }
       velocity = 0

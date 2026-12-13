@@ -83,11 +83,11 @@ export function pool(c: Ink, x: number, y: number, w: number, h: number, clr: st
 export function walnut(c: Ink, boards = 0) {
   const { width: w, height: h } = c.canvas,
     r = seed(514)
-  c.fillStyle = '#ac7655'
+  c.fillStyle = '#d3b899'
   c.fillRect(0, 0, w, h)
   for (let i = 0; i < 640; i++) {
     const y = r() * h
-    c.strokeStyle = r() < 0.45 ? '#54241523' : '#ffdfb21d'
+    c.strokeStyle = r() < 0.45 ? '#65402b18' : '#ffffeb22'
     c.lineWidth = 0.28 + r() ** 5 * 2.7
     c.beginPath()
     for (let x = 0; x <= w; x += 16)
@@ -114,11 +114,11 @@ export function walnut(c: Ink, boards = 0) {
 }
 type Node = T.Object3D
 export type Paint = string | T.Material
-export const brass = '#d49752',
+export const brass = '#afc5ca',
   ink = '#21232b',
   oak = '#744126',
-  cream = '#ebd6ac',
-  pine = '#194546'
+  cream = '#edf1ef',
+  pine = '#204653'
 export function workshop(scene: T.Scene, refresh: () => void) {
   const maps = new Set<T.Texture>(),
     materials = new Set<T.Material>(),
@@ -163,7 +163,7 @@ export function workshop(scene: T.Scene, refresh: () => void) {
   const soft = keep(paper(128, 128, (c) => pool(c, 64, 64, 64, 64, '#fff')))
   const shadow = new T.MeshBasicMaterial({
     map: soft,
-    color: '#100812',
+    color: '#17212a',
     transparent: true,
     depthWrite: false,
     opacity: 0.72,

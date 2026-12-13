@@ -1,7 +1,7 @@
 import { angleDelta, bearing, nearest, stops } from './stations'
 import type { Studio } from './studio'
 
-// Six 90-degree views of the same observatory for browsers without WebGL 2.
+// Six 90-degree views of the same studio for browsers without WebGL 2.
 // The CSS camera and tap directions share the original render's optical center.
 export function panorama(
   host: HTMLDivElement,
@@ -32,10 +32,10 @@ export function panorama(
     z = 0.92
   const vertical = (i: number) => {
     const pt = stops[i].anchor
-    return Math.atan2(pt[1] - 1.67, Math.hypot(pt[0] - x, pt[2] - z))
+    return Math.atan2(pt[1] - 1.83, Math.hypot(pt[0] - x, pt[2] - z))
   }
   let yaw = 0,
-    pitch = -0.073,
+    pitch = -0.118,
     target = 0,
     tilt = pitch,
     frame = 0,
@@ -57,7 +57,7 @@ export function panorama(
     yaw += (target - yaw) * f
     pitch += (tilt - pitch) * f
     cube.style.transform =
-      'translateZ(' + dist + 'px) rotateX(' + -pitch + 'rad) rotateY(' + yaw + 'rad)'
+      'translateZ(' + dist + 'px) rotateX(' + pitch + 'rad) rotateY(' + yaw + 'rad)'
     if (needle) needle.style.transform = 'rotate(' + -yaw + 'rad)'
     const i = nearest(yaw, x, z)
     if (i !== selected) {
@@ -85,7 +85,7 @@ export function panorama(
     update()
   }
   view.onpointerdown = (e) => {
-    if (e.button !== 0 || drag) return
+    if (view.classList.contains('is-beach') || e.button !== 0 || drag) return
     view.setPointerCapture(e.pointerId)
     target = yaw
     tilt = pitch
@@ -136,13 +136,16 @@ export function panorama(
   }
   return {
     aim,
+    beach(value) {
+      view.classList.toggle('is-beach', value)
+    },
     turn(d) {
       target += d * 0.44
       update()
     },
     reset() {
       target += angleDelta(0, target)
-      tilt = -0.073
+      tilt = -0.118
       update()
     },
     panel(i) {

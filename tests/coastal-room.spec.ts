@@ -47,7 +47,7 @@ test('drag, recenter and select all seven surfaces in a full rotation', async ({
       await page.keyboard.press('ArrowRight')
       await expect(page.locator('.cw-titlebar h2')).toHaveText('Desktop engineering')
     }
-    if (process.env.ROOM_PREVIEWS) await page.screenshot({ path: 'tmp/observatory-' + id + '.jpg' })
+    if (process.env.ROOM_PREVIEWS) await page.screenshot({ path: 'tmp/studio-' + id + '.jpg' })
     await page.getByRole('button', { name: 'Back to room' }).click()
     await page.getByRole('button', { name: 'Next object' }).click()
   }
@@ -141,4 +141,31 @@ test.describe('WebGL unavailable', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
+})
+
+test('the avatar orbits independently of the studio and the beach has a return path', async ({
+  page,
+}) => {
+  await page.goto('/3d/')
+  const world = page.locator('.cw')
+  await expect(world).toHaveAttribute('data-status', 'ready', { timeout: 25000 })
+  await page.mouse.click(253, 229)
+  await expect(page.locator('.cw-titlebar small')).toContainText('Drag to orbit')
+  const canvas = page.locator('.cw-viewport canvas')
+  const face = await canvas.screenshot()
+  await page.mouse.move(710, 310)
+  await page.mouse.down()
+  await page.mouse.move(362, 304, { steps: 4 })
+  await page.mouse.up()
+  await expect(world).toHaveAttribute('data-stop', 'about')
+  await expect.poll(async () => (await canvas.screenshot()).equals(face)).toBe(false)
+  await page.getByRole('button', { name: 'Back to room' }).click()
+  await expect(world).toHaveAttribute('data-stop', 'projects')
+  await page.getByRole('button', { name: 'Beach', exact: true }).click()
+  await expect(world).toHaveAttribute('data-view', 'beach')
+  await page.mouse.click(253, 229)
+  await expect(page.locator('.cw-detail')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Back to studio' }).click()
+  await expect(world).toHaveAttribute('data-view', 'studio')
+  await expect(page.getByRole('button', { name: 'Open Projects' })).toBeVisible()
 })

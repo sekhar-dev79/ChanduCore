@@ -68,99 +68,90 @@ function cv(c: Ink) {
   }
 }
 function project(c: Ink, i: number, img?: HTMLImageElement) {
-  const item = projects[i]
-  c.fillStyle = '#11182c'
-  c.fillRect(0, 0, 1440, 810)
-  pool(c, 1250, 130, 1120, 920, '#393c72')
-  pool(c, 200, 820, 900, 690, '#0c535b')
-  c.fillStyle = '#090f20'
-  c.fillRect(0, 0, 1440, 76)
-  for (let j = 0; j < 3; j++) {
-    c.beginPath()
-    c.fillStyle = ['#ff8266', '#f5c760', '#81d9b1'][j]
-    c.arc(49 + j * 36, 38, 10, 0, 7)
-    c.fill()
+  const item = projects[i],
+    { width: w, height: h } = c.canvas
+  c.fillStyle = '#121a25'
+  c.fillRect(0, 0, w, h)
+  if (img && img.width > img.height) {
+    // The application occupies the entire luminous panel, right up to its bezel.
+    const scale = Math.min(w / img.width, h / img.height)
+    const dw = img.width * scale,
+      dh = img.height * scale
+    c.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
+    if (i === 0) {
+      c.fillStyle = '#202122'
+      c.fillRect(257, 517, 8, 62)
+      c.fillRect(510, 728, 665, 87)
+    }
+    return
   }
-  letters(c, 'CHANDU    /    PROJECTS', 180, 50, 29, '#c9d4f5', 600, 630, mono)
+  pool(c, w * 0.13, h * 0.44, w * 0.94, h, '#06505c')
+  pool(c, w, h * 0.6, w * 0.88, h, '#5853a6')
+  if (img) {
+    const dw = (h * 0.9 * img.width) / img.height
+    c.shadowColor = '#081425'
+    c.shadowBlur = 50
+    c.drawImage(img, w * 0.61, h * 0.05, dw, h * 0.9)
+    c.shadowBlur = 0
+  }
+  letters(c, item.platform.toUpperCase(), 133, 270, 35, '#a1e8ff', 540, 520, mono)
+  letters(c, item.name, 128, 410, 107, white, 680, img ? w * 0.46 : w * 0.76)
+  lines(c, item.description, 138, 536, img ? w * 0.437 : w * 0.67, 53, white, 4)
   letters(
     c,
-    String(i + 1).padStart(2, '0') + '  /  ' + projects.length,
-    1170,
-    50,
-    28,
-    white,
-    600,
-    240,
+    item.technologies.slice(0, 4).join('   /   '),
+    134,
+    h - 126,
+    34,
+    '#b4e6fc',
+    500,
+    img ? w * 0.46 : w * 0.8,
     mono,
   )
-  letters(c, item.platform.toUpperCase(), 60, 211, 35, '#8cf4cd', 600, 500, mono)
-  letters(c, item.name, 56, 333, 89, white, 720, 590)
-  lines(c, item.description, 60, 421, 555, 39, '#dce4fb', 5)
-  letters(c, 'itschandu.dev', 60, 745, 30, '#b6c7d7', 500, 500, mono)
-  if (img) {
-    const scale = Math.min(698 / img.width, 560 / img.height)
-    const w = img.width * scale,
-      h = img.height * scale
-    c.shadowColor = '#030712aa'
-    c.shadowBlur = 35
-    c.shadowOffsetY = 18
-    c.drawImage(img, 1030 - w / 2, 438 - h / 2, w, h)
-    c.shadowBlur = c.shadowOffsetY = 0
-  } else {
-    for (let j = 0; j < 3; j++) {
-      c.fillStyle = ['#334c65', '#237168', '#815741'][j]
-      c.fillRect(784, 197 + 162 * j, 514, 130)
-      letters(
-        c,
-        item.technologies[j] ?? item.platform,
-        818,
-        276 + 162 * j,
-        39,
-        white,
-        600,
-        438,
-        mono,
-      )
-    }
-  }
 }
+
 function projection(c: Ink, page: number) {
-  const b = brands[page - 1]
-  c.fillStyle = '#171630'
+  const b = brands[page - 1],
+    r = seed(page + 74)
+  const bg = ['#131e43', '#203553', '#0b4048', '#352445'][page]
+  c.fillStyle = bg
   c.fillRect(0, 0, 1440, 810)
-  pool(c, 1100, 260, 900, 760, ['#5534a9', '#a53f38', '#0b7288', '#885215'][page])
-  const r = seed(page + 9)
-  const nodes = Array.from({ length: 68 }, () => [830 + r() * 520, 122 + r() * 565])
+  pool(c, 1016, 280, 760, 640, ['#1f6cba', '#dd7333', '#08b8ac', '#ea546f'][page])
+  const nodes = Array.from({ length: 125 }, () => [r() * 1440, r() * 810])
   nodes.forEach(([x, y]) => {
     c.beginPath()
-    c.arc(x, y, r() * 6 + 2, 0, 7)
-    c.fillStyle = white
+    c.arc(x, y, r() * 5 + 1, 0, 2 * Math.PI)
+    c.fillStyle = '#e3f8ff'
     c.fill()
     for (const [xx, yy] of nodes)
-      if (Math.hypot(x - xx, y - yy) < 116) {
+      if (Math.hypot(x - xx, y - yy) < 156) {
         c.beginPath()
         c.moveTo(x, y)
         c.lineTo(xx, yy)
-        c.strokeStyle = '#c9bfff50'
-        c.lineWidth = 1.7
+        c.strokeStyle = '#92d3fe44'
+        c.lineWidth = 1.8
         c.stroke()
       }
   })
-  letters(c, page ? 'CREATOR STUDIO' : 'AI LAB     /     01', 72, 168, 36, peach, 550, 660, mono)
-  letters(c, b?.name ?? 'Network visualizer', 68, 340, 77, white, 660, 711)
+  const g = c.createLinearGradient(0, 0, 0, 810)
+  g.addColorStop(0.13, '#05091d00')
+  g.addColorStop(1, '#020816fa')
+  c.fillStyle = g
+  c.fillRect(0, 0, 1440, 810)
+  letters(c, b ? 'CREATOR STUDIO' : 'AI LAB', 90, 473, 35, '#81ecff', 550, 1060, mono)
+  letters(c, b?.name ?? 'Network visualizer', 84, 593, 103, white, 620, 1220)
   lines(
     c,
-    b?.description ?? 'See how a change in distance reshapes a network of connected points.',
-    72,
-    445,
-    656,
-    42,
-    '#edeaf9',
-    4,
+    b?.description ?? 'Explore a network of connected points in motion.',
+    90,
+    671,
+    1230,
+    39,
+    '#e1e7f7',
+    2,
   )
-  letters(c, 'CHANDU    /    SCREENING ROOM', 72, 737, 26, white, 500, 600, mono)
-  grain(c, 14)
 }
+
 function instrument(c: Ink, i: number) {
   const [group, tools] = Object.entries(skills)[i]
   c.fillStyle = '#0f292d'
@@ -229,6 +220,7 @@ function receiver(c: Ink, i: number) {
 export function publications(k: Kit, invalidate: () => void) {
   let alive = true,
     revision = 0
+  let rendered = -1
   const pages = new Map<number, { map: T.CanvasTexture; ctx: Ink }>()
   function make(id: number, w: number, h: number, lit = true) {
     const map = paper(w, h, () => {})
@@ -246,6 +238,8 @@ export function publications(k: Kit, invalidate: () => void) {
     if (!sheet) return
     const { map, ctx } = sheet
     if (id === 1) {
+      if (rendered === page) return
+      rendered = page
       const url = projects[page].coverImage,
         key = ++revision
       project(ctx, page)

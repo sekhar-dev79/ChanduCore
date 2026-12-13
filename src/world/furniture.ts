@@ -1,14 +1,14 @@
 import * as T from 'three'
-import { type Kit, brass, ink, cream, pine, paper, grain, pool, walnut, seed } from './surface'
+import { type Kit, brass, ink, cream, pine, paper, grain, pool, seed } from './surface'
 import type { Point } from './stations'
 
 const pi = Math.PI
 export function fittings(k: Kit) {
   const { box, bevel, orb, ring, cyl, rod, mesh, group, part, lit, coated, shade, halo, board } = k
-  const warm = lit('#ffdc96'),
+  const warm = lit('#fff9df'),
     bulb = lit('#fff3bf'),
-    amber = lit('#ffb355'),
-    dark = '#261d20'
+    amber = lit('#56dfef'),
+    dark = '#414950'
   const r = seed(8324)
   const cloth = paper(256, 256, (c) => {
     c.fillStyle = '#eee5db'
@@ -33,7 +33,7 @@ export function fittings(k: Kit) {
   function plant(p: T.Group, x: number, y: number, z: number, s: number, style = 0) {
     const base = group(p, x, y, z)
     base.scale.setScalar(s)
-    const color = [cream, '#c7663a', pine][style]
+    const color = [cream, '#dddcd1', pine][style]
     const pot = mesh(
       base,
       new T.CylinderGeometry(0.195, 0.142, 0.32, 36),
@@ -67,7 +67,7 @@ export function fittings(k: Kit) {
   }
   function books(p: T.Group, x: number, y: number, z: number, width: number, h: number) {
     let offset = 0
-    const colors = ['#395469', '#a04f32', '#e3c18f', '#4e292a', '#34615b', '#a97d46', '#232739']
+    const colors = ['#395469', '#678a96', '#eae4ce', '#92999c', '#324544', '#90acb8', '#232739']
     while (offset < width - 0.122) {
       const w = 0.045 + r() * 0.075,
         height = h * (0.62 + r() * 0.37),
@@ -113,7 +113,7 @@ export function fittings(k: Kit) {
     cyl(p, x, y + s * 0.77, z, s * 0.36, 0.167, brass)
     orb(p, x, y, z, s * 1.6, s * 1.54, s * 1.6, warm)
     for (let j = -5; j <= 5; j++)
-      ring(p, x, y + s * j * 0.138, z, Math.sqrt(0.64 - (j * 0.14) ** 2) * s, 0.004, '#b5713a')
+      ring(p, x, y + s * j * 0.138, z, Math.sqrt(0.64 - (j * 0.14) ** 2) * s, 0.004, '#676d75')
     cyl(p, x, y - 0.74 * s, z, 0.56 * s, 0.05, brass)
     halo(p, x, y, z + s * 0.68, s * 3.9, '#ff9b39', 0.29)
   }
@@ -137,196 +137,184 @@ export function fittings(k: Kit) {
     for (const i of [-1, 1])
       for (const j of [-1, 1])
         rod(seat, [i * 0.47, 0.015, j * 0.43], [i * 0.37, 0.51, j * 0.28], 0.037, brass)
-    const leather = coated('#86452c', 21, '#5a4032')
+    const leather = coated('#abb3b7', 21, '#5a4032')
     bevel(seat, 0, 0.395, 0, 1.16, 0.25, 1.06, leather)
-    bevel(seat, 0, 0.568, 0.063, 0.99, 0.23, 0.938, '#d59660', [-0.07, 0, 0])
+    bevel(seat, 0, 0.568, 0.063, 0.99, 0.23, 0.938, '#d8d6c6', [-0.07, 0, 0])
     const rest = group(seat, 0, 0.898, -0.414)
     rest.rotation.x = -0.215
     bevel(rest, 0, 0, 0, 1.12, 0.984, 0.253, leather)
     for (let i = -3; i <= 3; i++)
-      bevel(rest, i * 0.132, 0.092, 0.143, 0.132, 0.726, 0.132, '#bc6d3f')
+      bevel(rest, i * 0.132, 0.092, 0.143, 0.132, 0.726, 0.132, '#eee7d9')
     for (const i of [-1, 1]) {
       bevel(seat, i * 0.53, 0.692, 0, 0.166, 0.48, 1.02, leather)
       bevel(seat, i * 0.53, 0.934, 0, 0.172, 0.066, 0.92, board)
     }
     shade(seat, 0, 0.009, 0, 2.12, 1.91)
   }
-  function telescope(p: T.Group, x: number, z: number) {
-    const stand = group(p, x, 0, z, 0.95)
-    for (let i = 0; i < 3; i++) {
-      const dx = Math.cos((i * 2 * pi) / 3),
-        dz = Math.sin((i * 2 * pi) / 3)
-      rod(stand, [dx * 0.54, 0.02, dz * 0.54], [dx * 0.09, 1.285, dz * 0.09], 0.039, board)
-      rod(stand, [dx * 0.54, 0.02, dz * 0.54], [dx * 0.491, 0.16, dz * 0.491], 0.043, brass)
-      rod(stand, [dx * 0.38, 0.47, dz * 0.38], [0, 0.41, 0], 0.015, brass)
-    }
-    cyl(stand, 0, 1.29, 0, 0.29, 0.144, brass)
-    cyl(stand, 0, 1.46, 0, 0.089, 0.27, ink)
-    const scope = group(stand, 0, 1.62, 0)
-    scope.rotation.x = pi / 2 + 0.41
-    cyl(scope, 0, 0, 0, 0.216, 1.32, brass)
-    for (const j of [-0.66, -0.57, 0, 0.56, 0.66]) cyl(scope, 0, j, 0, 0.243, 0.04, ink)
-    cyl(scope, 0, -0.715, 0, 0.275, 0.155, brass)
-    cyl(scope, 0, 0.775, 0, 0.125, 0.182, ink)
-    cyl(scope, 0, 0.88, 0, 0.154, 0.042, brass)
-    cyl(scope, 0, 0.91, 0, 0.095, 0.026, '#162431')
-    shade(p, x, 0.009, z, 1.9, 1.61)
-  }
-  return { plant, lamp, books, pendant, table, chair, telescope, bulb, warm, amber, fabric }
+  return { plant, lamp, books, pendant, table, chair, bulb, warm, amber, fabric }
 }
 
 export function shell(k: Kit, room: T.Group, f: ReturnType<typeof fittings>) {
-  const { box, group, lit, coated, ring, face, shade, board, rod, orb, cyl, halo } = k
-  const w = 11.21,
-    d = 9.2,
-    H = 4.45,
-    black = '#211c23',
-    wal = '#432a23'
-  const tiles = paper(2048, 2048, (c) => {
-    walnut(c, 41)
-    const g = c.createRadialGradient(1080, 1050, 188, 1024, 1024, 1390)
-    g.addColorStop(0, '#130c1744')
-    g.addColorStop(1, '#110813dd')
-    c.fillStyle = g
-    c.fillRect(0, 0, 2048, 2048)
-    pool(c, 394, 374, 630, 555, '#ff9c493e')
-    pool(c, 1840, 1580, 490, 680, '#ff9a513e')
+  const { box, face, bevel, group, cyl, coated, shade, board, rod, part } = k
+  const white = '#e0e4e6',
+    frame = '#34444d',
+    slate = '#354853'
+  const stone = paper(1536, 1280, (c) => {
+    c.fillStyle = '#dcdad4'
+    c.fillRect(0, 0, 1536, 1280)
+    const random = seed(252)
+    for (let i = 0; i < 230; i++)
+      pool(
+        c,
+        random() * 1536,
+        random() * 1280,
+        23 + random() * 160,
+        16 + random() * 45,
+        i % 2 ? '#9f968f0f' : '#fffcf722',
+      )
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 5; j++) {
+        c.strokeStyle = '#5d626539'
+        c.lineWidth = 1.3
+        c.strokeRect(i * 256, j * 256, 256, 256)
+        c.fillStyle = '#ffffff5e'
+        c.fillRect(i * 256, j * 256 + 1, 256, 1)
+      }
+    pool(c, 770, 1280, 1260, 640, '#26303b85')
+    pool(c, 0, 1040, 308, 1170, '#434a4d7a')
+    grain(c, 17)
   })
-  const floor = face(room, 0, 0, 0, w, d, coated(tiles, 17, '#644344'), [-pi / 2, 0, 0])
+  const floor = face(room, 0, 0, 0, 11.24, 9.23, coated(stone, 35, '#635e55'), [-pi / 2, 0, 0])
   floor.receiveShadow = true
   floor.userData.floor = true
-  const rug = paper(1024, 1024, (c) => {
-    c.clearRect(0, 0, 1024, 1024)
-    c.translate(512, 512)
-    c.fillStyle = '#183c40'
-    c.beginPath()
-    c.arc(0, 0, 505, 0, 2 * pi)
-    c.fill()
-    for (const a of [497, 486, 448, 442, 424, 114, 86, 72, 57]) {
-      c.strokeStyle = a % 2 ? '#d8ab6a' : '#95714b'
-      c.lineWidth = a % 2 ? 4 : 2
+  const rug = paper(1024, 640, (c) => {
+    c.fillStyle = '#66838a'
+    c.fillRect(0, 0, 1024, 640)
+    for (let i = 0; i < 640; i += 3) {
+      c.fillStyle = '#f6e9dd43'
+      c.fillRect(0, i, 1024, 1)
+    }
+    for (let i = 0; i < 1024; i += 3) {
+      c.fillStyle = '#28172b26'
+      c.fillRect(i, 0, 1, 640)
+    }
+    for (let i = 0; i < 13; i++) {
       c.beginPath()
-      c.arc(0, 0, a, 0, 2 * pi)
+      c.ellipse(754, 48, 609 - i * 14, 416 - i * 9, -0.32, 0, pi * 2)
+      c.strokeStyle = '#e8e7da5a'
+      c.lineWidth = 4
       c.stroke()
     }
-    for (let i = 0; i < 120; i++) {
-      c.rotate(pi / 60)
-      c.fillStyle = i % 5 ? '#baa471' : '#deb476'
-      c.fillRect(-2, 459, 3, i % 5 ? 12 : 23)
-      if (i % 15 === 0) {
-        c.beginPath()
-        c.moveTo(0, 398)
-        c.lineTo(43, 0)
-        c.lineTo(0, 0)
-        c.fill()
-        c.fillStyle = '#9c6448'
-        c.beginPath()
-        c.moveTo(0, 398)
-        c.lineTo(-43, 0)
-        c.lineTo(0, 0)
-        c.fill()
+    grain(c, 41)
+  })
+  const mat = face(room, 0, 0.004, 0.85, 5.05, 3.13, coated(rug, 2, '#080808'), [-pi / 2, 0, 0])
+  mat.receiveShadow = true
+  mat.userData.floor = true
+  // Full-height sliding glazing, recessed tracks and a cantilevered roof.
+  for (const s of [0, -1, 1]) {
+    const wall = s ? group(room, s * 5.56, 0, 0, (-s * pi) / 2) : group(room, 0, 0, -4.55)
+    const len = s ? 9.2 : 11.2
+    if (s) box(wall, 2.19 * s, 2.27, 0, 4.85, 4.54, 0.092, white)
+    box(wall, 0, 0.038, 0, len, 0.076, 0.118, frame)
+    box(wall, 0, 0.087, 0.006, len, 0.016, 0.097, '#b6bfbe')
+    box(wall, 0, 4.17, 0, len, 0.41, 0.214, white)
+    box(wall, 0, 3.944, 0, len, 0.051, 0.105, frame)
+    for (const x of s ? [-4.51, -0.23, 0.23, 4.51] : [-5.5, -3.25, 3.25, 5.5]) {
+      box(wall, x, 2.02, 0, 0.081, 4.04, 0.13, frame)
+      box(wall, x - 0.024, 2.02, 0.066, 0.012, 4.03, 0.007, '#859a9f')
+    }
+    for (const sign of [-1, 1]) {
+      const curtain = group(wall, sign * (s ? 4.03 : 4.93), 0, 0.2)
+      for (let i = -7; i <= 7; i++) {
+        cyl(curtain, i * 0.083, 2.014, 0.056 * Math.sin(i * 1.61), 0.119, 3.998, '#ece8e2')
       }
     }
-    grain(c, 35)
-  })
-  const woven = coated(rug, 4, '#090808')
-  woven.alphaTest = 0.65
-  const carpet = face(room, 0, 0.004, 0, 4.16, 4.16, woven, [-pi / 2, 0, 0])
-  carpet.receiveShadow = true
-  carpet.userData.floor = true
-  const panel = paper(1024, 512, (c) => {
-    c.fillStyle = '#263b43'
-    c.fillRect(0, 0, 1024, 512)
-    for (const x of [121, 507, 900]) pool(c, x, 58, 208, 372, '#ffac696a')
-    for (let x = 0; x < 1024; x += 16) {
-      c.fillStyle = '#13141d33'
-      c.fillRect(x, 0, 2, 512)
-    }
-    grain(c, 16)
-  })
-  const wall = coated(panel, 5, '#211919')
-  box(room, 0, H / 2, 4.61, w, H, 0.1, wall)
-  box(room, 0, H + 0.045, 0, w, 0.092, d, black)
-  // Glazed north facade, continuous corner windows, teak kick rails.
-  for (const side of [0, -1, 1]) {
-    const p = side ? group(room, side * 5.56, 0, 0, (-side * pi) / 2) : group(room, 0, 0, -4.54)
-    const length = side ? 9.18 : w
-    if (side) box(p, side * 2.24, H / 2, 0, 4.77, H, 0.09, wall)
-    box(p, 0, 0.249, 0, length, 0.5, 0.154, wal)
-    box(p, 0, 0.518, 0, length, 0.063, 0.34, board)
-    box(p, 0, 0.467, 0.11, length, 0.026, 0.05, f.amber)
-    box(p, 0, H - 0.185, 0, length, 0.38, 0.24, wal)
-    box(p, 0, 4.042, 0.064, length, 0.044, 0.21, brass)
-    box(p, 0, 3.999, 0.053, length, 0.024, 0.118, f.warm)
-    const positions = side
-      ? [-4.52, -2.36, 0.165, 2.58, 4.49]
-      : [-5.5, -3.64, -2.08, 2.08, 3.64, 5.5]
-    for (const x of positions) {
-      box(p, x, 2.23, 0, 0.126, H, 0.196, black)
-      box(p, x, 2.23, 0.103, 0.055, H, 0.019, wal)
-      box(p, x - 0.053, 2.23, 0.103, 0.009, H, 0.016, brass)
-      box(p, x, 0.644, 0.008, 0.142, 0.178, 0.22, brass)
-    }
-    box(p, 0, 3.57, 0, length, 0.054, 0.12, black)
-    for (const y of [0.88, 0.924])
-      rod(p, [-length / 2, y, -0.52], [length / 2, y, -0.52], 0.013, ink)
+    box(wall, 0, 4.21, -0.38, len, 0.224, 0.712, '#dedac9')
   }
-  // Ceiling vault and circular armature above the carpet.
-  for (let j = -16; j <= 16; j++) {
-    box(room, j * 0.34, 4.36, 0, 0.288, 0.156, d, board)
-  }
+  box(room, 0, 4.446, 0, 11.25, 0.107, 9.24, white)
+  box(room, 0, 4.339, 0.09, 9.95, 0.14, 7.89, '#e8e6dd')
   for (const sign of [-1, 1]) {
-    box(room, sign * 3.84, 4.18, 0, 0.265, 0.3, d, wal)
-    box(room, sign * 3.84, 4.022, 0, 0.055, 0.013, d, f.warm)
-    box(room, 0, 4.17, sign * 3.45, w, 0.27, 0.24, wal)
-    box(room, sign * 5.41, 2.19, 4.42, 0.3, H, 0.3, board)
+    box(room, 0, 4.305, sign * 3.9 + 0.09, 10, 0.041, 0.033, f.bulb)
+    box(room, sign * 5, 4.305, 0.09, 0.033, 0.041, 7.85, f.bulb)
+    box(room, 0, 4.241, sign * 2.64, 7.18, 0.04, 0.052, slate)
+    for (let i = -2; i <= 2; i++) {
+      cyl(room, i * 1.48, 4.204, sign * 2.64, 0.163, 0.164, frame)
+      cyl(room, i * 1.48, 4.116, sign * 2.64, 0.138, 0.015, f.bulb)
+    }
   }
-  cyl(room, 0, 4.238, 0, 5.33, 0.096, black)
-  const compass = paper(1024, 1024, (c) => {
-    c.fillStyle = '#08172b'
-    c.fillRect(0, 0, 1024, 1024)
-    pool(c, 456, 506, 462, 360, '#213355')
-    const random = seed(90)
-    for (let i = 0; i < 1080; i++) {
-      c.fillStyle = '#ffe8c6'
-      c.fillRect(random() * 1024, random() * 1024, random() * 3, random() * 3)
-    }
-    c.translate(512, 512)
-    for (let i = 0; i < 8; i++) {
-      c.rotate(0.74)
-      c.beginPath()
-      c.ellipse(0, 0, 445, 167, 0, 0, 2 * pi)
-      c.strokeStyle = '#b5986e'
-      c.lineWidth = 1.2
-      c.stroke()
-    }
+  const plaster = paper(768, 512, (c) => {
+    c.fillStyle = '#9eadb1'
+    c.fillRect(0, 0, 768, 512)
+    for (let x = 0; x < 768; x += 190) pool(c, x, 0, 144, 270, '#ffefcb9e')
+    grain(c, 14)
   })
-  const disc = k.mesh(room, new T.CircleGeometry(2.43, 96), lit(compass), 0, 4.175, 0)
-  disc.rotation.x = pi / 2
-  for (const r of [1.05, 2.44, 2.57]) {
-    ring(room, 0, 4.14, 0, r, 0.046, brass)
-    ring(room, 0, 4.093, 0, r, 0.014, f.warm)
+  box(room, 0, 2.23, 4.61, 11.23, 4.46, 0.12, coated(plaster, 8, '#121212'))
+  box(room, 0, 0.076, 4.484, 11.2, 0.144, 0.076, frame)
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 11; i++)
+      box(room, sign * (2.33 + i * 0.082), 2.16, 4.49, 0.049, 4.29, 0.136, board)
+    bevel(room, sign * 4.25, 2.7, 4.46, 0.111, 0.869, 0.17, frame)
+    box(room, sign * 4.25, 2.7, 4.369, 0.067, 0.811, 0.018, f.bulb)
   }
-  for (let i = 0; i < 12; i++) {
-    const a = (i * pi) / 6,
-      x = Math.cos(a) * 2.52,
-      z = Math.sin(a) * 2.52
-    rod(room, [x, 4.35, z], [x, 4.053, z], 0.023, brass)
-    orb(room, x, 4.035, z, 0.084, 0.084, 0.084, f.bulb)
-    halo(room, x, 3.98, z, 0.33)
+  // Date palms just beyond the deck, made of tapering, drooping leaflets.
+  const leaf = new T.PlaneGeometry(1, 1, 1, 4)
+  const positions = leaf.attributes.position
+  for (let i = 0; i < positions.count; i++) {
+    const y = positions.getY(i)
+    positions.setX(i, positions.getX(i) * (0.16 + 0.84 * Math.sqrt(Math.max(0, 1 - y * y * 4))))
+    positions.setZ(i, -0.48 * y * y)
   }
-  for (let i = 0; i < 37; i++) box(room, (i - 18) * 0.3, 0.48, 4.51, 0.283, 0.97, 0.118, board)
-  box(room, 0, 1, 4.485, 11.15, 0.041, 0.184, brass)
-  f.pendant(room, -3.79, 3.24, -2.07, 0.36)
-  f.pendant(room, -3.29, 2.96, -2.11, 0.22)
-  f.pendant(room, 4.41, 3.41, -0.32, 0.28)
-  f.pendant(room, -3.83, 3.05, 3.32, 0.39)
-  f.telescope(room, -3.45, -2.93)
-  f.plant(room, -4.73, 0.01, -3.64, 2.46, 1)
-  f.plant(room, 4.7, 0.01, -3.78, 1.77)
-  f.plant(room, 2.8, 0.01, 3.91, 1.65, 2)
-  f.plant(room, -4.91, 0.01, 1.09, 1.78, 0)
-  f.chair(room, -4.1, 2.42, 1.95, 1.1)
+  leaf.computeVertexNormals()
+  const green = ['#488944', '#6c9b41', '#397838', '#256441'].map((hex) => {
+    const m = coated(hex, 10, '#181d0e')
+    m.side = T.DoubleSide
+    return m
+  })
+  const palm = (x: number, z: number, h: number, tilt: number) => {
+    const tree = group(room, x, -0.66, z)
+    tree.rotation.z = tilt
+    for (let i = 0; i < 24; i++) {
+      cyl(
+        tree,
+        0,
+        (h * (i + 0.5)) / 24,
+        0,
+        0.252 - (0.082 * i) / 24,
+        h / 24 + 0.004,
+        i % 2 ? '#83644a' : '#896e58',
+      )
+      cyl(tree, 0, (h * (i + 0.17)) / 24, 0, 0.264 - (0.087 * i) / 24, 0.019, '#625747')
+    }
+    for (let j = 0; j < 14; j++) {
+      const branch = group(tree, 0, h, 0, 2.41 * j),
+        s = 1.75 + 0.77 * Math.cos(j * 2.32)
+      branch.rotation.z = 0.27 + 0.29 * Math.sin(j * 1.79)
+      const point = (t: number): Point => [s * t, (0.9 - t) * t * 2.4 - t * 0.76, 0]
+      for (let i = 0; i < 7; i++)
+        rod(branch, point(i / 7), point((i + 1) / 7), 0.017 - i * 0.0016, '#768443')
+      for (let i = 1; i <= 24; i++) {
+        const u = i / 25,
+          [a, b] = point(u),
+          len = 0.12 + 0.71 * Math.sin(pi * (0.09 + u * 0.89))
+        for (const d of [-1, 1])
+          part(
+            branch,
+            leaf,
+            [a + 0.097, b - len * 0.29, d * len * 0.34],
+            [0.124, len, 0.62],
+            green[(i + j) % 4],
+            [d * 0.93, -0.15 * d, 0.48],
+          )
+      }
+    }
+  }
+  palm(-5.68, -6.92, 4.8, -0.136)
+  palm(7.11, -4.75, 5.59, 0.182)
+  f.plant(room, -3.89, 0.012, -3.59, 2.06, 0)
+  f.plant(room, 4.79, 0.012, -3.71, 1.54, 2)
+  f.plant(room, 2.81, 0.012, 3.91, 1.59, 2)
+  f.plant(room, -4.86, 0.012, 1.06, 1.71, 0)
+  f.chair(room, -4.1, 2.42, 1.95, 1.08)
   f.chair(room, 3.04, 2.28, -2.34, 0.97)
   shade(room, 0, 0.008, 4.05, 9, 2.4)
 }

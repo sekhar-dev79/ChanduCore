@@ -7,12 +7,12 @@ export type Section = 'about' | 'projects' | 'career' | 'skills' | 'resume' | 'l
 export type Station = { id: Section; name: string }
 export type Stop = Station & { object: string; anchor: Point; pages: number }
 export const stops: Stop[] = [
-  { id: 'about', name: 'About', object: 'Portrait', anchor: [-1.42, 1.52, -2.76], pages: 1 },
+  { id: 'about', name: 'About', object: 'Coffee break', anchor: [-1.0, 1.97, -1.93], pages: 1 },
   {
     id: 'projects',
     name: 'Projects',
     object: 'Workstation',
-    anchor: [0.17, 1.52, -2.92],
+    anchor: [0.567, 1.681, -3.18],
     pages: projects.length,
   },
   {

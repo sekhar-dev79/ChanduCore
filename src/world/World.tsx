@@ -15,6 +15,7 @@ import {
   Radio,
   RotateCcw,
   UserRound,
+  Waves,
   X,
 } from 'lucide-react'
 import { useExperience } from '../experience/controller'
@@ -89,6 +90,7 @@ export default function World() {
   const browse = useRef<HTMLButtonElement>(null),
     back = useRef<HTMLButtonElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'lite'>('loading')
+  const [outside, setOutside] = useState(false)
   const [active, setActive] = useState(1)
   const [opened, setOpened] = useState<number | null>(null)
   const [page, setPage] = useState(0)
@@ -163,6 +165,9 @@ export default function World() {
     }
   }, [minimal, open])
   useEffect(() => {
+    studio.current?.beach(outside)
+  }, [outside, status])
+  useEffect(() => {
     studio.current?.panel(opened, page)
   }, [opened, page, status])
   useEffect(() => {
@@ -179,13 +184,16 @@ export default function World() {
     function key(e: KeyboardEvent) {
       if (sheet || e.altKey || e.metaKey || e.ctrlKey || status === 'loading') return
       const direction = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1
-      if (e.key === 'Escape' && opened !== null) close()
+      if (outside && e.key === 'Escape') setOutside(false)
+      else if (e.key === 'Escape' && opened !== null) close()
       else if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
-        if (opened !== null) flip(direction)
+        if (outside || opened === 0) studio.current?.turn(direction)
+        else if (opened !== null) flip(direction)
         else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') step(direction)
         else studio.current?.turn(direction)
       } else if (
         e.key === 'Enter' &&
+        !outside &&
         opened === null &&
         !(e.target as Element)?.closest('button,a,select')
       )
@@ -195,7 +203,7 @@ export default function World() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [opened, sheet, active, status, step, flip, open, close])
+  }, [outside, opened, sheet, active, status, step, flip, open, close])
   function dismiss() {
     if (status === 'lite' && sheet === 'read') close()
     else setSheet(null)
@@ -206,6 +214,7 @@ export default function World() {
   return (
     <div
       data-status={status}
+      data-view={outside ? 'beach' : 'studio'}
       data-stop={stop.id}
       className={'cw' + (opened !== null ? ' is-focused' : '') + (minimal ? ' is-still' : '')}
     >
@@ -229,32 +238,51 @@ export default function World() {
       <div className="cw-shade" aria-hidden="true" />
       <div className="cw-brand">
         <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
-          <circle cx="22" cy="22" r="18" stroke="currentColor" strokeOpacity=".6" />
-          <circle cx="22" cy="22" r="14" stroke="currentColor" strokeDasharray="1 4.5" />
+          <circle
+            cx="22"
+            cy="22"
+            r="19"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeOpacity=".75"
+          />
+          <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M15 20a7 7 0 0 1 14 0M10 24q3 3 6 0t6 0 6 0 6 0M12 29q3 3 6 0t6 0 6 0" />
+          </g>
           <g className="cw-needle">
-            <path d="M22 0 26 18 40 22 26 25 22 41 18 25 4 22 18 18Z" fill="currentColor" />
-            <path
-              d="M22 0V22L18 18ZM22 22H4L18 25ZM22 22V41L26 25ZM22 22H40L26 18Z"
-              fill="#956238"
-            />
-            <circle cx="22" cy="22" r="2" fill="#151420" />
+            <circle cx="22" cy="3" r="3" fill="currentColor" />
           </g>
         </svg>
         <div>
-          Chandu<small>Observatory</small>
+          Chandu<small>Beach studio</small>
         </div>
       </div>
       {!ready && (
         <div role="status" className="cw-load">
           <span />
-          Entering the observatory
+          Entering the beach studio
         </div>
       )}
-      {ready && opened === null && (
-        <nav className="cw-nav" aria-label="Explore the observatory">
-          <p className="cw-hint">
-            Drag to look around <i /> Tap an object
-          </p>
+      {ready && outside && (
+        <nav className="cw-nav" aria-label="Beach">
+          <div className="cw-actions">
+            <button onClick={() => setOutside(false)}>
+              <ArrowLeft />
+              Back to studio
+            </button>
+          </div>
+        </nav>
+      )}
+      {ready && !outside && opened === null && (
+        <nav className="cw-nav" aria-label="Explore the beach studio">
+          <div className="cw-guide">
+            <p className="cw-hint">
+              Drag to look around <i /> Tap objects
+            </p>
+            <button className="cw-beach" onClick={() => setOutside(true)}>
+              <Waves /> Beach
+            </button>
+          </div>
           <div className="cw-tools">
             <button
               className="cw-round"
@@ -303,6 +331,7 @@ export default function World() {
             <div aria-live="polite" aria-atomic="true">
               <small>
                 {stop.name}
+                {id === 0 && status === 'ready' && '   /   Drag to orbit'}
                 {wide ? '   /   ' + number(page + 1) + ' of ' + number(stop.pages) : ''}
               </small>
               <h2 key={page}>{caption(id, page)}</h2>
