@@ -118,7 +118,7 @@ export default function World() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'lite'>('loading')
   const [outside, setOutside] = useState(false)
   const [dusk, setDusk] = useState(false)
-  const [full, setFull] = useState(false)
+  const [framing, setFraming] = useState<'portrait' | 'face' | 'full'>('portrait')
   const [active, setActive] = useState(1)
   const [opened, setOpened] = useState<number | null>(null)
   const [page, setPage] = useState(0)
@@ -131,7 +131,7 @@ export default function World() {
   const open = useCallback((index: number, chapter = 0) => {
     setSheet(null)
     setPage(chapter)
-    setFull(false)
+    setFraming('portrait')
     setOpened(index)
   }, [])
   const close = useCallback(() => {
@@ -175,12 +175,16 @@ export default function World() {
           lite()
           return
         }
-        const { createStudio } = await import('./studio')
+        // Decode the portrait while downloading the renderer, before any
+        // textured skin is drawn. The panorama also works if decoding fails.
+        const portrait = new Image()
+        portrait.src = '/portraits/chandra-white-shirt.png'
+        const [{ createStudio }] = await Promise.all([import('./studio'), portrait.decode()])
         if (ended) {
           context.getExtension('WEBGL_lose_context')?.loseContext()
           return
         }
-        studio.current = createStudio(el, minimal, open, setActive, lite, context)
+        studio.current = createStudio(el, minimal, open, setActive, lite, context, portrait)
         setStatus('ready')
       } catch {
         lite()
@@ -194,8 +198,8 @@ export default function World() {
     }
   }, [minimal, open])
   useEffect(() => {
-    studio.current?.full(full)
-  }, [full, status])
+    studio.current?.full(framing === 'full', framing === 'face')
+  }, [framing, status])
   useEffect(() => {
     studio.current?.sunset(dusk)
   }, [dusk, status])
@@ -309,7 +313,7 @@ export default function World() {
       )}
       {ready && outside && (
         <nav className="cw-nav" aria-label="Beach">
-          <div className="cw-actions">
+          <div className="cw-actions" data-person={id === 0 || undefined}>
             <button onClick={() => setOutside(false)}>
               <ArrowLeft />
               Back to studio
@@ -397,13 +401,20 @@ export default function World() {
               </button>
             )}
           </div>
-          <div className="cw-actions">
+          <div className="cw-actions" data-person={id === 0 || undefined}>
             <button ref={back} aria-label="Back to room" onClick={close}>
               <ArrowLeft />
               Room
             </button>
             {id === 0 && status === 'ready' && (
-              <button onClick={() => setFull(!full)}>{full ? 'Portrait' : 'Full view'}</button>
+              <>
+                <button onClick={() => setFraming(framing === 'face' ? 'portrait' : 'face')}>
+                  {framing === 'face' ? 'Portrait' : 'Face'}
+                </button>
+                <button onClick={() => setFraming(framing === 'full' ? 'portrait' : 'full')}>
+                  {framing === 'full' ? 'Portrait' : 'Full view'}
+                </button>
+              </>
             )}
             <button className="cw-primary" onClick={() => setSheet('read')}>
               {id === 0 ? 'About me' : id === 3 ? 'Browse books' : 'Read details'}

@@ -685,3 +685,17 @@
     letter-spacing: 0.04em;
   }
 }
+
+@media (max-width: 410px), (max-height: 510px) {
+  .cw-actions[data-person] > * {
+    padding-inline: clamp(6px, 2vw, 10px);
+  }
+}
+@media (max-width: 350px), (max-width: 650px) and (orientation: landscape) {
+  .cw-actions[data-person] {
+    gap: 4px;
+  }
+  .cw-actions[data-person] button svg {
+    display: none;
+  }
+}

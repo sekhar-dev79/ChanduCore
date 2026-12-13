@@ -10,7 +10,7 @@ import { stops, volumes, type Point } from './stations'
 
 const pi = Math.PI
 type Target = { node: T.Group; w: number; h: number }
-export function buildRoom(scene: T.Scene, invalidate: () => void) {
+export function buildRoom(scene: T.Scene, invalidate: () => void, photo?: HTMLImageElement) {
   const k = workshop(scene, invalidate)
   const {
     box,
@@ -61,7 +61,7 @@ export function buildRoom(scene: T.Scene, invalidate: () => void) {
 
   // Cantilever workstation with a matched aluminium stand and recessed panel.
   const frame = station(0, 0.39)
-  const chandu = portrait(k, frame)
+  const chandu = portrait(k, frame, photo)
   target(0, frame, 1.15, 1.275, 0, -0.26, 0.184)
   const desk = group(room, 1.061, 0, -3.085)
   const silver = coated('#c7d0d6', 56, '#b4b4aa')

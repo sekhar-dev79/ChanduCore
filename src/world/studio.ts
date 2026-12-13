@@ -12,6 +12,7 @@ export function createStudio(
   active: (id: number) => void,
   lost: () => void,
   context?: WebGL2RenderingContext,
+  portrait?: HTMLImageElement,
 ) {
   const renderer = new T.WebGLRenderer({
     ...(context ? { canvas: context.canvas as HTMLCanvasElement, context } : {}),
@@ -45,7 +46,7 @@ export function createStudio(
   }
   let redraw = true,
     dead = false
-  const model = buildRoom(scene, dirty)
+  const model = buildRoom(scene, dirty, portrait)
   host.prepend(canvas)
   const ray = new T.Raycaster(),
     pointer = new T.Vector2()
@@ -77,6 +78,8 @@ export function createStudio(
   let elevation = 0,
     heightGoal = 0,
     fullBody = false,
+    detail = false,
+    closeUp = 0,
     zoom = 0
   let evening = false,
     dusk = 0
@@ -153,6 +156,7 @@ export function createStudio(
       crossing !== Number(beach) ||
       Math.abs(orbit - orbitGoal) +
         Math.abs(elevation - heightGoal) +
+        Math.abs(closeUp - Number(detail)) +
         Math.abs(zoom - Number(fullBody)) >
         0.0004 ||
       focus !== Number(modal) ||
@@ -178,6 +182,7 @@ export function createStudio(
     orbit = lerp(orbit, orbitGoal, ease)
     elevation = lerp(elevation, heightGoal, ease)
     zoom = lerp(zoom, Number(fullBody), ease)
+    closeUp = lerp(closeUp, Number(detail), ease)
     yaw = lerp(yaw, heading, grab?.moved ? 0.78 : ease)
     pitch = lerp(pitch, tilt, ease)
     origin.lerp(walk, minimal ? 1 : 1 - Math.exp(-dt * 5.4))
@@ -213,15 +218,18 @@ export function createStudio(
       item.node.getWorldQuaternion(rotation)
       facing.set(0, 0, 1).applyQuaternion(rotation)
       const widePortrait =
-        selected === 0 ? Math.max(zoom, 0.39 * smoothstep(1 - Math.cos(orbit), 0.15, 1.5)) : 0
+        selected === 0
+          ? Math.max(zoom, (1 - closeUp) * 0.39 * smoothstep(1 - Math.cos(orbit), 0.15, 1.5))
+          : 0
       if (selected === 0) {
         const angle = modal ? orbit : angleDelta(orbit, 0) * smoothstep(focus, 0.48, 1)
+        center.addScaledVector(facing, -0.127 * closeUp)
         const phi = elevation + widePortrait * 0.146
         facing
           .applyAxisAngle(up, angle)
           .multiplyScalar(Math.cos(phi))
           .addScaledVector(up, Math.sin(phi))
-        center.y -= 0.44 * widePortrait
+        center.y += 0.225 * closeUp - 0.44 * widePortrait
         if (needle) needle.style.transform = 'rotate(' + -angle + 'rad)'
       }
       // Fit the real surface inside the clear region between the two HUD rails.
@@ -229,14 +237,28 @@ export function createStudio(
       const width = clamp(1 - 34 / prevWidth, 0.81, 0.94)
       const landscape = prevHeight <= 510 && aspect > 1
       const height = clamp(1 - (landscape ? 147 : 248) / prevHeight, 0.39, 0.76)
-      let objectWidth = item.w + 0.73 * widePortrait
+      const close = selected === 0 ? closeUp : 0
+      let objectWidth = item.w + 0.73 * widePortrait - 0.54 * close
       if (selected === 3) {
         const spread = clamp((aspect - 0.48) * 2.1, 0, 1)
         objectWidth += 0.414 * spread
         center.z -= 0.202 * spread
       }
-      const fit = Math.max((item.h + 1.51 * widePortrait) / height, objectWidth / (aspect * width))
-      const limit = [1.968, 2.72, 2.82, 1.13, 3.29, 1.69, 2.66, 1.89, 1.17][selected]
+      const fit = Math.max(
+        (item.h + 1.51 * widePortrait - 0.528 * close) / height,
+        objectWidth / (aspect * width),
+      )
+      const limit = [
+        2.025 + 0.305 * smoothstep(Math.cos(orbit), 0, 0.88),
+        2.72,
+        2.82,
+        1.13,
+        3.29,
+        1.69,
+        2.66,
+        1.89,
+        1.17,
+      ][selected]
       const distance = Math.min(limit, fit / (2 * Math.tan((21 * pi) / 180)))
       const fov = (2 * Math.atan(fit / (2 * distance)) * 180) / pi
       target.copy(center).addScaledVector(facing, distance)
@@ -491,8 +513,9 @@ export function createStudio(
       coastHeading = heading
       if (value) tilt = -0.223
     },
-    full(value: boolean) {
+    full(value: boolean, face = false) {
       fullBody = value
+      detail = face
       dirty()
     },
     turn(direction: number) {
@@ -517,6 +540,7 @@ export function createStudio(
       modal = index !== null
       if (index !== null) {
         if (selected !== index && expanded > 0) focus = 0
+        if (index !== 0) closeUp = 0
         selected = index
         orbitGoal = orbit = heightGoal = elevation = 0
         model.show(index, page)
