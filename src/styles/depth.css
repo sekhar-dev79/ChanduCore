@@ -1,4 +1,7 @@
 /* Depth for the home page. Pointer layers read --px and --py from useDepth. */
+.exhibition-home.print-home {
+  max-width: none;
+}
 .print-home .season-window {
   padding: 0;
 }
