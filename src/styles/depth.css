@@ -1,0 +1,493 @@
+/* Depth for the home page. Pointer layers read --px and --py from useDepth. */
+.print-home .season-window {
+  padding: 0;
+}
+.tide {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 46%;
+  color: var(--accent);
+  pointer-events: none;
+}
+.print-hero {
+  --px: 0;
+  --py: 0;
+  min-height: min(860px, 100svh - 70px);
+}
+.print-hero > .tide {
+  z-index: -1;
+  opacity: 0.62;
+  mask-image: linear-gradient(transparent, #000 45%);
+}
+.print-copy {
+  position: relative;
+  z-index: 2;
+}
+/* Extruded name: solid sides sit behind the letters and lean with the pointer. */
+.print-copy .name-row {
+  position: relative;
+  isolation: isolate;
+  font-kerning: none;
+  clip-path: inset(-0.06em -0.2em -0.16em -0.2em);
+}
+.name-row::before {
+  content: attr(data-word);
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  color: var(--side);
+  --side: color-mix(in srgb, var(--accent) 62%, var(--bg));
+  --dx: calc(var(--px) * -1.7px + 0.9px);
+  --dy: calc(var(--py) * -1.3px + 1.1px);
+  text-shadow:
+    var(--dx) var(--dy) var(--side),
+    calc(var(--dx) * 2) calc(var(--dy) * 2) var(--side),
+    calc(var(--dx) * 3) calc(var(--dy) * 3) var(--side),
+    calc(var(--dx) * 4) calc(var(--dy) * 4) var(--side),
+    calc(var(--dx) * 5) calc(var(--dy) * 5) var(--side);
+}
+/* Portrait stage. Each layer has its own distance from the viewer. */
+.folio-print {
+  transform: perspective(1200px) rotateY(calc(var(--px) * 7deg)) rotateX(calc(var(--py) * -5deg));
+  transform-style: preserve-3d;
+}
+.print-waves {
+  translate: calc(var(--px) * 26px) calc(var(--py) * 16px) -90px;
+}
+.print-disc {
+  translate: calc(var(--px) * 14px) calc(var(--py) * 9px) -50px;
+}
+.print-orbit {
+  translate: calc(var(--px) * -8px) calc(var(--py) * -6px) 0;
+}
+.folio-print .theme-portrait {
+  translate: calc(var(--px) * -10px) calc(var(--py) * -5px) 24px;
+}
+.print-orbit.orbit-near {
+  translate: calc(var(--px) * -20px) calc(var(--py) * -12px) 60px;
+}
+.print-script {
+  translate: calc(var(--px) * -34px) calc(var(--py) * -20px) 90px;
+}
+
+/* Crossing bands */
+.skill-ribbons {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 100%;
+  height: clamp(150px, 17vw, 236px);
+  place-items: center;
+  overflow: clip;
+  perspective: 900px;
+}
+.ribbon {
+  grid-area: 1 / 1;
+  width: 116%;
+  rotate: -3.8deg;
+  color: var(--button-text);
+  background: var(--accent);
+  transform: rotateX(16deg) translateZ(20px);
+}
+.ribbon:first-child {
+  rotate: 3.6deg;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 9%, var(--bg));
+  border-block: var(--rule);
+  transform: rotateX(-16deg) translateZ(-20px);
+}
+.ribbon-track {
+  display: flex;
+  width: max-content;
+}
+.ribbon-track span {
+  display: flex;
+}
+.ribbon b {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.42em 0 0.46em 0.75em;
+  font: 700 clamp(1.2rem, 2.5vw, 2.3rem)/1.2 var(--heading);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.ribbon i {
+  width: 0.34em;
+  height: 0.34em;
+  background: currentColor;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+
+/* Stacked cases */
+.print-home .engineering-cases {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 34px;
+}
+.engineering-case {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  align-items: center;
+  gap: clamp(22px, 3vw, 52px);
+  padding: clamp(14px, 1.5vw, 24px);
+  border: var(--rule);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--text) 5%, var(--bg));
+  box-shadow: 0 -18px 50px -22px color-mix(in srgb, #000 60%, transparent);
+  transform-origin: 50% 0;
+}
+.engineering-case .case-summary {
+  padding: 6px clamp(4px, 2vw, 30px) 6px 0;
+}
+.engineering-case .case-summary h3 {
+  font-size: clamp(2rem, 3.9vw, 4rem);
+  line-height: 1.02;
+  margin: 14px 0 16px;
+}
+.case-shade {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--bg);
+  pointer-events: none;
+}
+@media (min-height: 640px) and (min-width: 741px) {
+  .engineering-case {
+    position: sticky;
+    top: calc(84px + var(--card) * 13px);
+    min-height: min(560px, 100svh - 180px);
+  }
+}
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    #ffffff52,
+    transparent 46%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 0.35s;
+}
+.tilt-surface:hover .tilt-glare {
+  opacity: 1;
+}
+
+/* A window onto the 3D beach */
+.season-window {
+  position: relative;
+  height: 380vh;
+}
+.season-stage {
+  --px: 0;
+  --py: 0;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+.season-frame {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  color: #fff;
+  background: #1c2b33;
+}
+.season-photo {
+  position: absolute;
+  inset: 0;
+}
+.season-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  translate: calc(var(--px) * -1.4%) calc(var(--py) * -1.2%);
+}
+.season-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(transparent 38%, #06121ad9 92%), linear-gradient(#06121a8c, transparent 22%);
+}
+.season-copy {
+  position: absolute;
+  left: max(var(--edge), (100% - 1380px) / 2);
+  bottom: clamp(104px, 14vh, 150px);
+  max-width: 700px;
+}
+.season-copy h2 {
+  font: 690 clamp(2.5rem, 6.4vw, 6rem)/1 var(--heading);
+  letter-spacing: -0.065em;
+  translate: calc(var(--px) * 9px) calc(var(--py) * 6px);
+}
+.season-copy p {
+  max-width: 46ch;
+  margin: 18px 0 22px;
+  color: #eef5f6;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  line-height: 1.5;
+}
+.season-copy a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 99px;
+  color: #08202b;
+  background: #fff;
+  font-weight: 680;
+  transition: background 0.2s;
+}
+.season-copy a:hover {
+  background: #ffdf9c;
+}
+.season-dial {
+  position: absolute;
+  inset: auto max(var(--edge), (100% - 1380px) / 2) clamp(24px, 4.5vh, 46px);
+  display: flex;
+  align-items: center;
+  gap: clamp(2px, 1vw, 12px);
+}
+.season-dial button {
+  position: relative;
+  flex: 1;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  color: #e3edf0;
+  background: none;
+  font: 600 clamp(0.8rem, 1.1vw, 1rem) var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.season-dial button::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: #ffffff66;
+}
+.season-dial button::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: #ffdf9c;
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 0.5s cubic-bezier(0.2, 0.8, 0.24, 1);
+}
+.season-dial button[aria-pressed='true'] {
+  color: #ffdf9c;
+}
+.season-dial button[aria-pressed='true']::after {
+  scale: 1;
+}
+.season-dial span {
+  min-width: 86px;
+  color: #fff;
+  font: 600 0.9rem var(--mono);
+  text-align: right;
+}
+.season-window.is-still,
+.is-still .season-stage {
+  position: relative;
+  height: min(820px, 100svh);
+}
+
+/* Experience numeral, cut from the same solid as the name */
+.practice-line > strong {
+  flex-shrink: 0;
+  line-height: 1;
+}
+.practice-line > strong span {
+  display: block;
+  margin-bottom: 0.08em;
+  font-size: 2.5em;
+  font-weight: 760;
+  line-height: 0.9;
+  --side: color-mix(in srgb, var(--accent) 45%, var(--bg));
+  text-shadow:
+    1px 1px var(--side),
+    2px 2px var(--side),
+    3px 3px var(--side),
+    4px 4px var(--side),
+    5px 5px var(--side),
+    6px 6px var(--side);
+}
+
+/* Channel names roll like the faces of a prism */
+.frequency-list a {
+  perspective: 900px;
+  transition: padding 0.4s cubic-bezier(0.2, 0.8, 0.24, 1);
+}
+.frequency-list b {
+  position: relative;
+  display: block;
+  line-height: 1.3;
+  transform-style: preserve-3d;
+}
+.frequency-list b span {
+  display: block;
+  backface-visibility: hidden;
+}
+.folio-contact {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.folio-contact > .tide {
+  z-index: -1;
+  height: 62%;
+  color: var(--button-text);
+  opacity: 0.42;
+  mask-image: linear-gradient(transparent, #000 60%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='minimal']) {
+    .name-row::before {
+      animation: side-arrive 0.7s 0.85s ease-out backwards;
+    }
+    .name-row > span {
+      transition: translate 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.5);
+    }
+    .name-row > span:hover {
+      translate: 0 -0.07em;
+      transition-duration: 0.1s;
+    }
+    .ribbon-track {
+      animation: ribbon-run 38s linear infinite;
+    }
+    .ribbon:first-child .ribbon-track {
+      animation-direction: reverse;
+    }
+    .frequency-list b {
+      transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.24, 1);
+      transform: translateZ(-0.65em);
+    }
+    .frequency-list b span {
+      transform: translateZ(0.65em);
+    }
+    .frequency-list b::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      color: var(--accent);
+      white-space: nowrap;
+      transform: rotateX(-90deg) translateZ(0.65em);
+      backface-visibility: hidden;
+    }
+    .frequency-list a:is(:hover, :focus-visible) b {
+      transform: translateZ(-0.65em) rotateX(90deg);
+    }
+    .frequency-list a:hover {
+      padding-left: 18px;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    html[data-motion='full'] .print-home {
+      .expert .folio-title + *,
+      .process-layout {
+        animation: plane-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 34%;
+        transform-origin: 50% 100%;
+      }
+      .practice-line > strong span {
+        animation: numeral-turn linear both;
+        animation-timeline: view();
+        animation-range: entry 10% cover 38%;
+      }
+      .frequency-list a {
+        animation: row-swing linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 130%;
+      }
+      .engineering-case .case-summary h3 {
+        animation: none;
+      }
+      .case-media-link {
+        animation: none;
+      }
+    }
+  }
+}
+@keyframes side-arrive {
+  from {
+    opacity: 0;
+    text-shadow: none;
+  }
+}
+@keyframes ribbon-run {
+  to {
+    transform: translateX(-25%);
+  }
+}
+@keyframes plane-rise {
+  from {
+    transform: perspective(1500px) rotateX(24deg) translateY(90px);
+  }
+  to {
+    transform: perspective(1500px) rotateX(0) translateY(0);
+  }
+}
+@keyframes numeral-turn {
+  from {
+    transform: perspective(700px) rotateY(-62deg);
+  }
+  to {
+    transform: perspective(700px) rotateY(0);
+  }
+}
+@keyframes row-swing {
+  from {
+    transform: perspective(1000px) rotateX(-38deg);
+    transform-origin: 50% 0;
+  }
+  to {
+    transform: perspective(1000px) rotateX(0);
+    transform-origin: 50% 0;
+  }
+}
+@media (max-width: 740px) {
+  .print-hero {
+    min-height: 0;
+  }
+  .engineering-case {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    border-radius: 24px;
+  }
+  .engineering-case .case-summary {
+    padding: 8px 6px 10px;
+  }
+  .season-window {
+    height: 320vh;
+  }
+  .season-dial span {
+    display: none;
+  }
+  .season-copy {
+    right: var(--edge);
+    bottom: 104px;
+  }
+  .practice-line > strong span {
+    display: inline;
+    font-size: 1.6em;
+  }
+}
+@media (max-width: 740px) and (min-height: 700px) {
+  .engineering-case {
+    position: sticky;
+    top: calc(76px + var(--card) * 10px);
+  }
+}

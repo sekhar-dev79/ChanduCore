@@ -1,14 +1,68 @@
+import { useRef, type ReactNode } from 'react'
+import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { primaryProjectSlugs, projects } from '../data/catalogue'
 import { profile } from '../data/profile'
 import { ProductArt } from '../pages/ProductArt'
 import TiltSurface from './TiltSurface'
+import { useStill } from './useDepth'
 
 const featured = projects.filter((project) => primaryProjectSlugs.includes(project.slug))
 const remaining = projects.filter((project) => !primaryProjectSlugs.includes(project.slug))
 
+// Cards pin one after another. Each one sinks back as the next slides over it.
+function StackedCase({
+  index,
+  progress,
+  children,
+}: {
+  index: number
+  progress: MotionValue<number>
+  children: ReactNode
+}) {
+  const card = useRef<HTMLElement>(null)
+  const still = useStill()
+  const count = featured.length,
+    // The next card starts to cover this one shortly before it pins.
+    start = Math.min(0.99, (index + 0.4) / Math.max(1, count - 1))
+  const range = [start, 1]
+  const scale = useTransform(progress, range, [1, 1 - (count - 1 - index) * 0.045]),
+    rotateX = useTransform(progress, range, [0, index < count - 1 ? -5 : 0]),
+    shade = useTransform(progress, range, [0, index < count - 1 ? 0.5 : 0])
+  return (
+    <motion.article
+      ref={card}
+      className="engineering-case"
+      style={
+        {
+          '--card': index,
+          ...(still ? {} : { scale, rotateX, transformPerspective: 1400 }),
+        } as object
+      }
+      onFocus={(e) => {
+        // Bring a card that another one covers back before its link takes focus.
+        const deck = card.current?.parentElement
+        if (!deck || !(e.target as HTMLElement).matches(':focus-visible')) return
+        let top = deck.getBoundingClientRect().top + window.scrollY
+        const gap = parseFloat(getComputedStyle(deck).rowGap) || 0
+        for (let i = 0; i < index; i++) top += (deck.children[i] as HTMLElement).offsetHeight + gap
+        window.scrollTo({ top: top - 96, behavior: 'instant' })
+      }}
+    >
+      {children}
+      <motion.div
+        className="case-shade"
+        aria-hidden="true"
+        style={{ opacity: still ? 0 : shade }}
+      />
+    </motion.article>
+  )
+}
+
 export default function WorkExhibition() {
+  const deck = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: deck, offset: ['start 96px', 'end end'] })
   return (
     <section
       className="folio-chapter engineering-work"
@@ -23,9 +77,9 @@ export default function WorkExhibition() {
           All projects <ArrowUpRight size={16} />
         </Link>
       </div>
-      <div className="engineering-cases">
+      <div className="engineering-cases" ref={deck}>
         {featured.map((project, index) => (
-          <article className="engineering-case" key={project.slug}>
+          <StackedCase key={project.slug} index={index} progress={scrollYProgress}>
             <Link
               className="case-media-link"
               to={'/projects/' + project.slug}
@@ -70,7 +124,7 @@ export default function WorkExhibition() {
                 </a>
               </div>
             </div>
-          </article>
+          </StackedCase>
         ))}
       </div>
       <div className="community-contribution" id="uiverse">

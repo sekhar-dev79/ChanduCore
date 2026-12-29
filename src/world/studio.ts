@@ -23,6 +23,14 @@ export function createStudio(
     alpha: false,
     powerPreference: 'high-performance',
   })
+  // Without a GPU, long frames make the browser drop taps. Draw fewer pixels.
+  const gl = renderer.getContext(),
+    adapter = gl.getExtension('WEBGL_debug_renderer_info')
+  const software =
+    !!adapter &&
+    /swiftshader|llvmpipe|software|basic render/i.test(
+      String(gl.getParameter(adapter.UNMASKED_RENDERER_WEBGL)),
+    )
   const canvas = renderer.domElement
   canvas.setAttribute('aria-hidden', 'true')
   renderer.shadowMap.enabled = true
@@ -143,10 +151,12 @@ export function createStudio(
       h = host.clientHeight
     if (!w || !h) return
     camera.aspect = w / h
-    const ratio = Math.min(
-      Math.max(1, Math.min(1.85, devicePixelRatio) * quality),
-      Math.sqrt(1850000 / (w * h)),
-    )
+    const ratio = software
+      ? 0.72
+      : Math.min(
+          Math.max(quality < 0.8 ? 0.85 : 1, Math.min(1.85, devicePixelRatio) * quality),
+          Math.sqrt(1850000 / (w * h)),
+        )
     renderer.setPixelRatio(ratio)
     renderer.setSize(w, h, false)
     home.set(

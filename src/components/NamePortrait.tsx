@@ -1,15 +1,15 @@
 import { useRef, type CSSProperties } from 'react'
-import { motion, useReducedMotion, useScroll, useTransform, type MotionStyle } from 'framer-motion'
-import { useExperience } from '../experience/controller'
+import { motion, useScroll, useTransform, type MotionStyle } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowUpRight, Github, Linkedin, Mail, MapPin } from 'lucide-react'
 import { profile, experienceYears } from '../data/profile'
 import ThemedPortrait from './ThemedPortrait'
+import Tide from './Tide'
+import { useDepth, useStill } from './useDepth'
 
 function PortraitArt() {
   const art = useRef<HTMLDivElement>(null)
-  const minimal = useExperience((state) => state.minimal)
-  const reduced = useReducedMotion()
+  const still = useStill()
   const { scrollYProgress } = useScroll({ target: art, offset: ['start end', 'end start'] })
   const orbit = useTransform(scrollYProgress, [0, 0.5, 1], [-26, 0, 32])
   const drift = useTransform(scrollYProgress, [0, 0.5, 1], ['-13%', '0%', '13%'])
@@ -20,7 +20,7 @@ function PortraitArt() {
     '--ink-drift': ink,
   } as MotionStyle
   return (
-    <motion.div ref={art} className="folio-print" style={minimal || reduced ? {} : layers}>
+    <motion.div ref={art} className="folio-print" style={still ? {} : layers}>
       <svg className="print-waves" viewBox="0 0 600 480" fill="none" aria-hidden="true">
         {Array.from({ length: 17 }, (_, i) => (
           <path
@@ -55,6 +55,29 @@ function PortraitArt() {
         <circle cx="422" cy="72" r="4" fill="currentColor" />
       </svg>
       <ThemedPortrait priority />
+      {/* The near half of the orbit passes in front, so the ring encircles the portrait. */}
+      <svg className="print-orbit orbit-near" viewBox="0 0 500 500" fill="none" aria-hidden="true">
+        <clipPath id="orbit-near">
+          <rect x="-40" y="250" width="580" height="140" />
+        </clipPath>
+        <g transform="rotate(-31 250 250)">
+          <g clipPath="url(#orbit-near)" stroke="currentColor">
+            <ellipse cx="250" cy="250" rx="274" ry="112" strokeWidth="1.4" />
+            <ellipse
+              className="orbit-trace"
+              cx="250"
+              cy="250"
+              rx="274"
+              ry="112"
+              pathLength="100"
+              stroke="var(--accent)"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray="6 94"
+            />
+          </g>
+        </g>
+      </svg>
       <svg
         className="print-script"
         viewBox="0 0 290 112"
@@ -73,13 +96,23 @@ function PortraitArt() {
 }
 
 export default function NamePortrait() {
+  const hero = useRef<HTMLElement>(null)
+  const still = useStill()
+  useDepth(hero, still)
+  const { scrollYProgress } = useScroll({ target: hero, offset: ['start start', 'end start'] })
+  const y = useTransform(scrollYProgress, [0, 1], [0, 130]),
+    rotateX = useTransform(scrollYProgress, [0, 1], [0, 14])
   return (
-    <section className="folio-hero print-hero" aria-label="Introduction">
-      <div className="print-copy">
+    <section ref={hero} className="folio-hero print-hero" aria-label="Introduction">
+      <Tide />
+      <motion.div
+        className="print-copy"
+        style={still ? undefined : { y, rotateX, transformPerspective: 1100 }}
+      >
         <div className="print-role">{profile.role}</div>
         <h1 aria-label={profile.name}>
           {['Chandra', 'Sekhar.'].map((word, row) => (
-            <span className="name-row" key={word} aria-hidden="true">
+            <span className="name-row" key={word} data-word={word} aria-hidden="true">
               {Array.from(word, (letter, i) => (
                 <span key={i} style={{ '--order': row * 5 + i } as CSSProperties}>
                   {letter}
@@ -114,7 +147,7 @@ export default function NamePortrait() {
             <MapPin size={15} /> Hyderabad, India
           </span>
         </div>
-      </div>
+      </motion.div>
       <PortraitArt />
     </section>
   )

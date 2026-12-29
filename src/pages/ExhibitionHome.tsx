@@ -7,6 +7,10 @@ import { brands } from '../data/site'
 
 import WorkExhibition from '../components/WorkExhibition'
 import ProcessStudy from '../components/ProcessStudy'
+import SkillRibbons from '../components/SkillRibbons'
+import SeasonWindow from '../components/SeasonWindow'
+import Tide from '../components/Tide'
+import '../styles/depth.css'
 const Expertise = lazy(() =>
   import('../components/ExpertiseMap').then((m) => ({ default: m.ExpertiseMap })),
 )
@@ -15,7 +19,9 @@ export default function ExhibitionHome() {
   return (
     <div className="exhibition-home print-home">
       <NamePortrait />
+      <SkillRibbons />
       <WorkExhibition />
+      <SeasonWindow />
       <section className="folio-chapter practice">
         <div className="chapter-tag">Professional experience</div>
         <div className="folio-title">
@@ -25,7 +31,9 @@ export default function ExhibitionHome() {
           </Link>
         </div>
         <div className="practice-line">
-          <strong>{experienceYears()}+ years</strong>
+          <strong>
+            <span>{experienceYears()}+</span> years
+          </strong>
           <div>
             <h3>{employment.role}</h3>
             <p>
@@ -63,19 +71,24 @@ export default function ExhibitionHome() {
         <div className="frequency-list">
           <Link to="/ai-lab">
             <small>Research</small>
-            <b>The AI Lab</b>
+            <b data-text="The AI Lab">
+              <span>The AI Lab</span>
+            </b>
             <ArrowUpRight />
           </Link>
           {brands.map((b) => (
             <Link key={b.slug} to={'/studio/' + b.slug}>
               <small>{b.category}</small>
-              <b>{b.name}</b>
+              <b data-text={b.name}>
+                <span>{b.name}</span>
+              </b>
               <ArrowUpRight />
             </Link>
           ))}
         </div>
       </section>
       <section className="folio-contact">
+        <Tide />
         <div className="hero-register">
           <span>Contact</span>
           <span>itschandu.dev</span>

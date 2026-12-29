@@ -38,6 +38,15 @@ export default function TiltSurface({
       onPointerMove={(event) => {
         if (!interactive || event.pointerType === 'touch') return
         const bounds = event.currentTarget.getBoundingClientRect()
+        const pane = event.currentTarget
+        pane.style.setProperty(
+          '--glare-x',
+          ((event.clientX - bounds.left) / bounds.width) * 100 + '%',
+        )
+        pane.style.setProperty(
+          '--glare-y',
+          ((event.clientY - bounds.top) / bounds.height) * 100 + '%',
+        )
         rotateX.set((0.5 - (event.clientY - bounds.top) / bounds.height) * 9)
         rotateY.set(((event.clientX - bounds.left) / bounds.width - 0.5) * 11)
       }}
@@ -58,6 +67,7 @@ export default function TiltSurface({
         }
       >
         {children}
+        {interactive && <span className="tilt-glare" aria-hidden="true" />}
       </motion.div>
     </div>
   )
