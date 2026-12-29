@@ -114,7 +114,7 @@ export function tailoring(k: Kit, body: T.Group) {
         // The column leans forward from the shoulders into the skull, with
         // the trapezius filling out either side of the spine.
         const traps = bell((Math.abs(a) - 2.2) / 0.5) * smooth(t, 0.17, 0.32)
-        const r = 0.119 + 0.013 * flare + 0.046 * base + 0.004 * tendons + 0.032 * traps
+        const r = 0.113 + 0.013 * flare + 0.046 * base + 0.004 * tendons + 0.032 * traps
         const d = 0.113 + 0.034 * flare + 0.029 * base + 0.004 * tendons + 0.012 * traps
         const z =
           -0.04 +
