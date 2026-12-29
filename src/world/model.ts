@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { workshop, brass, ink, cream, pine, paper, seed, letters, walnut, pool } from './surface'
 import { horizon } from './coast'
+import type { Climate } from './climate'
 import { fittings, shell } from './furniture'
 import { panel } from './display'
 import { portrait } from './portrait'
@@ -33,9 +34,15 @@ export function buildRoom(scene: T.Scene, invalidate: () => void, photo?: HTMLIm
     { bulb, amber, plant, lamp, table } = f
   const room = group(scene),
     targets: Target[] = []
-  const sky = horizon(scene, k)
+  // Two warm lights serve the ceiling indoors, then the campfire and surf shack.
+  const lights = [0, 1].map(() => {
+    const light = new T.PointLight('#ffd6a1', 0, 10, 1.6)
+    scene.add(light)
+    return light
+  })
+  const coast = horizon(scene, k, lights, photo)
   const pages = publications(k, invalidate)
-  shell(k, room, f)
+  const ambience = shell(k, room, f, lights)
   const random = seed(1243)
   const steel = '#72848d',
     bronze = '#a66c36',
@@ -528,9 +535,12 @@ export function buildRoom(scene: T.Scene, invalidate: () => void, photo?: HTMLIm
     selected: number,
     focus: number,
     minimal: boolean,
-    sunset = 0,
+    climate: Climate,
+    outside: boolean,
   ) {
-    sky(camera, t, sunset)
+    coast.update(camera, t, dt, climate, outside, minimal)
+    frame.visible = !outside
+    ambience(climate, t, !outside)
     chandu(t, selected === 0 ? focus : 0, minimal)
     const open = selected === 3 ? focus : 0,
       writing = selected === 5 ? focus : 0
@@ -566,6 +576,7 @@ export function buildRoom(scene: T.Scene, invalidate: () => void, photo?: HTMLIm
   }
   return {
     room,
+    coast,
     targets,
     preview: shelves.preview,
     prepare(focus: number) {

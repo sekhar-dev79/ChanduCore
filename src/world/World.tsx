@@ -14,8 +14,9 @@ import {
   Monitor,
   Laptop,
   Smartphone,
-  Sun,
-  Sunset,
+  CloudSun,
+  Footprints,
+  Shell,
   Radio,
   RotateCcw,
   UserRound,
@@ -23,13 +24,16 @@ import {
   X,
 } from 'lucide-react'
 import { useExperience } from '../experience/controller'
-import { profile, skills } from '../data/profile'
+import { profile, skills, experienceYears, employment } from '../data/profile'
 import { projects } from '../data/catalogue'
 import { experiments } from '../data/editorial'
 import { brands } from '../data/site'
 import Directory from './Directory'
 import { stops, volumes, tour, desktopApps, android, resumeParts } from './stations'
 import type { Studio } from './studio'
+import SkyDock from './SkyDock'
+import { phaseAt, type Season } from './climate'
+import { places, shells } from './terrain'
 import { panorama } from './panorama'
 import './world.css'
 
@@ -46,6 +50,45 @@ const icons = [
 ]
 const wrap = (n: number, len: number) => (n + len) % len
 const number = (n: number) => String(n).padStart(2, '0')
+
+// Each shell on the beach opens one line from the portfolio's own data.
+const facts: { text: string; link: string; label: string }[] = [
+  {
+    text: experienceYears() + '+ years building software, now at ' + employment.company + '.',
+    link: '/experience',
+    label: 'Experience',
+  },
+  {
+    text: projects.length + ' projects across web, desktop and Android.',
+    link: '/projects',
+    label: 'All projects',
+  },
+  {
+    text: '150+ UI component posts on Uiverse, with two first-place finishes.',
+    link: profile.uiverse,
+    label: 'Uiverse',
+  },
+  {
+    text: android.name + ' brings maths, finance and health tools to Android.',
+    link: android.playStoreUrl ?? '/projects/' + android.slug,
+    label: android.playStoreUrl ? 'Google Play' : 'Case study',
+  },
+  {
+    text: 'After hours: ' + brands.length + ' creator channels on language, science and growth.',
+    link: '/studio',
+    label: 'Creator Studio',
+  },
+  { text: 'Have an idea worth building? Say hello.', link: '/contact', label: 'Contact' },
+]
+const walkKeys: Record<string, string> = {
+  w: 'forward',
+  s: 'back',
+  a: 'left',
+  d: 'right',
+  ArrowUp: 'forward',
+  ArrowDown: 'back',
+  Shift: 'run',
+}
 
 function caption(id: number, page: number) {
   switch (id) {
@@ -117,7 +160,13 @@ export default function World() {
     back = useRef<HTMLButtonElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'lite'>('loading')
   const [outside, setOutside] = useState(false)
-  const [dusk, setDusk] = useState(false)
+  const [hour, setHour] = useState(10.5)
+  const [season, setSeason] = useState<Season>('summer')
+  const [cycling, setCycling] = useState(false)
+  const [skyOpen, setSkyOpen] = useState(false)
+  const [place, setPlace] = useState('deck')
+  const [found, setFound] = useState<number[]>([])
+  const [note, setNote] = useState<number | 'hello' | null>(null)
   const [framing, setFraming] = useState<'portrait' | 'face' | 'full'>('portrait')
   const [active, setActive] = useState(1)
   const [opened, setOpened] = useState<number | null>(null)
@@ -201,8 +250,65 @@ export default function World() {
     studio.current?.full(framing === 'full', framing === 'face')
   }, [framing, status])
   useEffect(() => {
-    studio.current?.sunset(dusk)
-  }, [dusk, status])
+    studio.current?.sky(hour, season)
+  }, [hour, season, status])
+  // One full day passes in a minute.
+  useEffect(() => {
+    if (!cycling) return
+    const id = setInterval(() => setHour((h) => (h + 0.04) % 24), 100)
+    return () => clearInterval(id)
+  }, [cycling])
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    const arrive = (e: Event) => setPlace((e as CustomEvent<string>).detail)
+    const pick = (e: Event) => {
+      const i = (e as CustomEvent<number>).detail
+      studio.current?.collect(i)
+      setFound((old) => (old.includes(i) ? old : [...old, i]))
+      setNote(i)
+    }
+    const hello = () => setNote('hello')
+    el.addEventListener('cw-place', arrive)
+    el.addEventListener('cw-shell', pick)
+    el.addEventListener('cw-hello', hello)
+    return () => {
+      el.removeEventListener('cw-place', arrive)
+      el.removeEventListener('cw-shell', pick)
+      el.removeEventListener('cw-hello', hello)
+    }
+  }, [])
+  // Bring the current place into view in the chip row.
+  const chips = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = chips.current,
+      chip = row?.querySelector<HTMLElement>('[aria-current]')
+    if (row && chip)
+      row.scrollTo({
+        left: chip.offsetLeft - (row.clientWidth - chip.clientWidth) / 2,
+        behavior: minimal ? 'instant' : 'smooth',
+      })
+  }, [place, outside, minimal])
+  useEffect(() => {
+    if (!outside) {
+      setNote(null)
+      return
+    }
+    const release = (e: KeyboardEvent) => {
+      const way = walkKeys[e.key] ?? walkKeys[e.key.toLowerCase()]
+      if (way) studio.current?.move(way, false)
+    }
+    const stop = () => {
+      for (const way of new Set(Object.values(walkKeys))) studio.current?.move(way, false)
+    }
+    window.addEventListener('keyup', release)
+    window.addEventListener('blur', stop)
+    return () => {
+      stop()
+      window.removeEventListener('keyup', release)
+      window.removeEventListener('blur', stop)
+    }
+  }, [outside])
   useEffect(() => {
     studio.current?.beach(outside)
   }, [outside, status])
@@ -222,6 +328,13 @@ export default function World() {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (sheet || e.altKey || e.metaKey || e.ctrlKey || status === 'loading') return
+      if ((e.target as Element)?.closest('input')) return
+      const way = walkKeys[e.key] ?? walkKeys[e.key.toLowerCase()]
+      if (outside && way && status === 'ready') {
+        studio.current?.move(way, true)
+        e.preventDefault()
+        return
+      }
       const direction = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1
       if (outside && e.key === 'Escape') setOutside(false)
       else if (e.key === 'Escape' && opened !== null) close()
@@ -253,7 +366,9 @@ export default function World() {
   return (
     <div
       data-status={status}
-      data-light={dusk ? 'sunset' : 'day'}
+      data-light={phaseAt(hour)}
+      data-season={season}
+      data-place={outside ? place : undefined}
       data-view={outside ? 'beach' : 'studio'}
       data-stop={stop.id}
       className={'cw' + (opened !== null ? ' is-focused' : '') + (minimal ? ' is-still' : '')}
@@ -312,16 +427,76 @@ export default function World() {
         </div>
       )}
       {ready && outside && (
-        <nav className="cw-nav" aria-label="Beach">
-          <div className="cw-actions" data-person={id === 0 || undefined}>
-            <button onClick={() => setOutside(false)}>
+        <nav className="cw-nav cw-coast" aria-label="Beach">
+          <div className="cw-note" aria-live="polite">
+            {note !== null && (
+              <div key={String(note)}>
+                <Shell />
+                <p>
+                  {note === 'hello'
+                    ? 'Hi, I’m Chandu. Six shells are hidden along this bay. Can you find them all?'
+                    : facts[note].text}
+                  {found.length === shells.length && note !== 'hello' && ' That’s every shell!'}
+                </p>
+                {note !== 'hello' && (
+                  <a href={facts[note].link} target="_blank" rel="noreferrer">
+                    {facts[note].label} <ArrowUpRight />
+                  </a>
+                )}
+                <button aria-label="Dismiss" onClick={() => setNote(null)}>
+                  <X />
+                </button>
+              </div>
+            )}
+          </div>
+          {status === 'ready' && (
+            <>
+              <p className="cw-hint cw-walk">
+                <span className="cw-fine">
+                  <kbd>W</kbd>
+                  <kbd>A</kbd>
+                  <kbd>S</kbd>
+                  <kbd>D</kbd> to walk <i /> Drag to look
+                </span>
+                <span className="cw-coarse">
+                  Tap the sand to walk <i /> Drag to look
+                </span>
+                <span className="cw-found">
+                  <Shell /> {found.length} / {shells.length}
+                </span>
+              </p>
+              <button
+                className="cw-round cw-stride"
+                aria-label="Hold to walk forward"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  studio.current?.move('forward', true)
+                }}
+                onPointerUp={() => studio.current?.move('forward', false)}
+                onPointerCancel={() => studio.current?.move('forward', false)}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <Footprints />
+              </button>
+              <div className="cw-places" ref={chips} role="group" aria-label="Places on the beach">
+                {places.map((p) => (
+                  <button
+                    key={p.id}
+                    aria-current={place === p.id ? 'location' : undefined}
+                    onClick={() => studio.current?.visit(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="cw-dock">
+            <button className="cw-home" onClick={() => setOutside(false)}>
               <ArrowLeft />
-              Back to studio
+              <span>Back to studio</span>
             </button>
-            <button className="cw-primary" onClick={() => setDusk(!dusk)}>
-              {dusk ? <Sun /> : <Sunset />}
-              {dusk ? 'Daylight' : 'Sunset'}
-            </button>
+            <SkyDock {...{ hour, season, cycling, setHour, setSeason, setCycling }} />
           </div>
         </nav>
       )}
@@ -340,7 +515,19 @@ export default function World() {
             <button className="cw-beach" onClick={() => setOutside(true)}>
               <Waves /> Beach
             </button>
+            <button
+              className="cw-beach"
+              aria-expanded={skyOpen}
+              onClick={() => setSkyOpen(!skyOpen)}
+            >
+              <CloudSun /> Sky
+            </button>
           </div>
+          {skyOpen && (
+            <div className="cw-dock">
+              <SkyDock {...{ hour, season, cycling, setHour, setSeason, setCycling }} />
+            </div>
+          )}
           <div className="cw-tools">
             <button
               className="cw-round"

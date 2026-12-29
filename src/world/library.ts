@@ -245,7 +245,7 @@ export function publications(k: Kit, invalidate: () => void) {
     const map = paper(w, h, () => {})
     pages.set(id, { map, ctx: map.image.getContext('2d')! })
     const material = lit ? k.lit(map) : k.coated(map, 5, '#0f0c0a')
-    if (material instanceof T.MeshPhongMaterial) {
+    if (material instanceof T.MeshStandardMaterial) {
       material.emissiveMap = map
       material.emissive.setScalar(0.78)
       material.color.setScalar(0.23)

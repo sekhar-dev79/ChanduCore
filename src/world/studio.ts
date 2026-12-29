@@ -1,5 +1,8 @@
 import * as T from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { buildRoom } from './model'
+import { createClimate, forecast, seasons, type Season } from './climate'
+import { advance, clampPitch, ground, places, walkable } from './terrain'
 import { stops, angleDelta, nearest, volumes, bookAt } from './stations'
 
 export type Studio = ReturnType<typeof createStudio>
@@ -28,7 +31,14 @@ export function createStudio(
   renderer.shadowMap.needsUpdate = true
   renderer.setClearColor('#151527')
   const scene = new T.Scene()
-  const ambient = new T.HemisphereLight('#fffdfa', '#ebdece', 1.78)
+  // Soft reflections for the physically based finishes, baked once.
+  const studioLight = new RoomEnvironment()
+  const baker = new T.PMREMGenerator(renderer)
+  const reflections = baker.fromScene(studioLight, 0.04)
+  scene.environment = reflections.texture
+  studioLight.dispose()
+  baker.dispose()
+  const ambient = new T.HemisphereLight('#fffdfa', '#ebdece', 1.2)
   scene.add(ambient)
   const sun = new T.DirectionalLight('#fff1d3', 2.48)
   sun.position.set(-6.1, 5.5, -9)
@@ -40,7 +50,7 @@ export function createStudio(
   sun.shadow.normalBias = 0.012
   sun.shadow.bias = -0.00035
   scene.add(sun, sun.target, fill)
-  const camera = new T.PerspectiveCamera(59, 1, 0.012, 85)
+  const camera = new T.PerspectiveCamera(59, 1, 0.012, 400)
   const dirty = () => {
     redraw = true
   }
@@ -69,10 +79,20 @@ export function createStudio(
     heading = 0,
     tilt = pitch,
     velocity = 0
-  const terrace = new T.Vector3(0, 1.72, -4.89)
+  // Beach walk: feet on the sand, eyes above them.
+  const EYE = 1.68
+  const foot = new T.Vector3(places[0].at[0], 0, places[0].at[1]),
+    terrace = new T.Vector3(),
+    sunAt = new T.Vector3(9, 9, 9),
+    shadeAt = new T.Vector3(0, 0, 99)
+  const held = new Set<string>()
+  let goal: { x: number; z: number } | null = null
+  let flight: { from: T.Vector3; to: T.Vector3; t: number } | null = null
+  let place = 'deck',
+    stride = 0,
+    height = ground(foot.x, foot.z)
   let beach = false,
-    crossing = 0,
-    coastHeading = 0
+    crossing = 0
   let orbit = 0,
     orbitGoal = 0
   let elevation = 0,
@@ -81,12 +101,15 @@ export function createStudio(
     detail = false,
     closeUp = 0,
     zoom = 0
-  let evening = false,
-    dusk = 0
-  const morning = new T.Color('#fff1d3'),
-    golden = new T.Color('#ff9456')
-  const blue = new T.Color('#f5f9ff'),
-    lilac = new T.Color('#ffd7c2')
+  const climate = createClimate()
+  let hour = 10.5,
+    hourGoal = 10.5,
+    season = 1,
+    settled = false
+  const mix: number[] = seasons.map((_, i) => Number(i === season))
+  const above = new T.Color(),
+    below = new T.Color(),
+    lampWhite = new T.Color('#fff0dc')
   let pickedPage = 0
   let selected = -1,
     modal = false,
@@ -149,7 +172,10 @@ export function createStudio(
     const elapsed = now - prev
     const moving =
       intro < 1 ||
-      dusk !== Number(evening) ||
+      !settled ||
+      held.size > 0 ||
+      !!goal ||
+      !!flight ||
       !!grab ||
       Math.abs(velocity) > 0.004 ||
       Math.abs(yaw - heading) > 0.0004 ||
@@ -176,8 +202,8 @@ export function createStudio(
       velocity *= Math.exp(-dt * 6)
     }
     if (beach) {
-      heading = clamp(heading, coastHeading - 1.02, coastHeading + 1.02)
-      tilt = clamp(tilt, -0.64, 0.25)
+      tilt = clampPitch(tilt)
+      roam(dt)
     }
     orbit = lerp(orbit, orbitGoal, ease)
     elevation = lerp(elevation, heightGoal, ease)
@@ -187,7 +213,7 @@ export function createStudio(
     pitch = lerp(pitch, tilt, ease)
     origin.lerp(walk, minimal ? 1 : 1 - Math.exp(-dt * 5.4))
     const nearestId = nearest(yaw, origin.x, origin.z)
-    if (nearby !== nearestId) {
+    if (nearby !== nearestId && !beach) {
       nearby = nearestId
       active(nearby)
     }
@@ -209,6 +235,8 @@ export function createStudio(
     camera.position.lerp(terrace, outside)
     camera.position.y += Math.sin(pi * outside) * 1.13
     camera.fov = lerp(wide, clamp(wide, 57, 78), outside)
+    // A longer near plane outdoors keeps depth precise out to the horizon.
+    camera.near = outside > 0.9 ? 0.08 : 0.012
     focus = minimal ? Number(modal) : clamp(focus + (modal ? dt / 1.32 : -dt / 1.04), 0, 1)
     const phase = smoothstep(focus, 0, 1)
     model.prepare(selected === 0 ? smoothstep(focus, 0.1, 0.94) : 0)
@@ -279,16 +307,127 @@ export function createStudio(
     if (selected === 0 && (phase === 1 || phase === 0) && phase !== expanded)
       renderer.shadowMap.needsUpdate = true
     expanded = phase
-    dusk = minimal ? Number(evening) : clamp(dusk + ((evening ? 1 : -1) * dt) / 1.45, 0, 1)
-    const light = smoothstep(dusk, 0, 1)
-    sun.color.lerpColors(morning, golden, light)
-    sun.intensity = 2.48 - 0.89 * light
-    ambient.intensity = 1.78 - 0.84 * light
-    fill.color.lerpColors(blue, lilac, light)
-    model.animate(camera, t, dt, selected, phase, minimal, light)
+    illuminate(dt, outside)
+    model.animate(camera, t, dt, selected, phase, minimal, climate, crossing > 0.5)
     renderer.render(scene, camera)
     redraw = false
   }
+  // Take the shortest way around the clock, and blend one season into the next.
+  function illuminate(dt: number, outside: number) {
+    const turn = ((((hourGoal - hour + 12) % 24) + 24) % 24) - 12
+    if (minimal || Math.abs(turn) < 0.004) hour = hourGoal
+    else hour += clamp(turn * (1 - Math.exp(-dt * 2.6)), -7 * dt, 7 * dt)
+    hour = (hour + 24) % 24
+    let rest = 0
+    for (let i = 0; i < mix.length; i++) {
+      const to = Number(i === season)
+      mix[i] =
+        minimal || Math.abs(mix[i] - to) < 0.004 ? to : lerp(mix[i], to, 1 - Math.exp(-dt * 1.9))
+      rest += mix[i]
+    }
+    for (let i = 0; i < mix.length; i++) mix[i] /= rest
+    settled = hour === hourGoal % 24 && mix[season] === 1
+    forecast(climate, hour, mix)
+    const night = 1 - climate.day
+    sun.color.copy(climate.light)
+    sun.intensity = 2.7 * climate.power
+    // Indoors the lamps hold the ambient level up after dark.
+    above
+      .copy(climate.zenith)
+      .lerp(climate.horizon, 0.65)
+      .lerp(lampWhite, 0.55 * (1 - outside))
+    below.copy(climate.sand).lerp(lampWhite, 0.5 * (1 - outside))
+    ambient.color.copy(above).lerp(lampWhite, 0.45 * climate.day)
+    ambient.groundColor.copy(below)
+    ambient.intensity = lerp(1.18, 0.62 + 0.3 * outside, night) + 0.25 * climate.warm
+    fill.color.copy(climate.horizon).lerp(lampWhite, 0.5)
+    fill.intensity = lerp(0.95, 0.3, night)
+    scene.environmentIntensity = lerp(0.34, 0.13, night)
+    // Follow the walker with the shadow frustum, in steps, so that the map is
+    // only drawn again when the light or the visitor has really moved.
+    const x = outside > 0.5 ? Math.round(foot.x / 3) * 3 : 0,
+      z = outside > 0.5 ? Math.round(foot.z / 3) * 3 - 2 : 0
+    const range = outside > 0.5 ? 13 : 7.4
+    if (
+      sunAt.distanceToSquared(climate.lamp) > 0.0004 ||
+      shadeAt.x !== x ||
+      shadeAt.z !== z ||
+      sun.shadow.camera.right !== range
+    ) {
+      sunAt.copy(climate.lamp)
+      shadeAt.set(x, 0, z)
+      sun.target.position.copy(shadeAt)
+      sun.position.copy(shadeAt).addScaledVector(climate.lamp, 26)
+      const view = sun.shadow.camera
+      view.left = view.bottom = -range
+      view.right = view.top = range
+      view.far = 60
+      view.updateProjectionMatrix()
+      sun.shadow.normalBias = range > 8 ? 0.03 : 0.012
+      renderer.shadowMap.needsUpdate = true
+    }
+  }
+  function announce(id: string) {
+    if (id === place) return
+    place = id
+    host.dispatchEvent(new CustomEvent('cw-place', { detail: id }))
+  }
+  function roam(dt: number) {
+    let ahead = Number(held.has('forward')) - Number(held.has('back')),
+      side = Number(held.has('right')) - Number(held.has('left'))
+    if (ahead || side) {
+      goal = null
+      flight = null
+    }
+    if (flight) {
+      flight.t = minimal
+        ? 1
+        : Math.min(1, flight.t + dt / clamp(flight.from.distanceTo(flight.to) / 13, 1.1, 3.1))
+      const f = smoothstep(flight.t, 0, 1)
+      foot.lerpVectors(flight.from, flight.to, f)
+      // Glide above dunes and railings between places.
+      const lift = Math.min(3.2, flight.from.distanceTo(flight.to) * 0.12) * Math.sin(pi * f)
+      height =
+        Math.max(
+          ground(foot.x, foot.z),
+          lerp(ground(flight.from.x, flight.from.z), ground(flight.to.x, flight.to.z), f),
+        ) + lift
+      if (flight.t === 1) flight = null
+    } else {
+      let speed = held.has('run') ? 6 : 3.5
+      if (goal) {
+        const dx = goal.x - foot.x,
+          dz = goal.z - foot.z,
+          d = Math.hypot(dx, dz)
+        speed = Math.min(minimal ? 1e3 : 4.6, d / Math.max(dt, 0.001))
+        if (d < 0.06 || !advance(foot, (dx / d) * speed * dt, (dz / d) * speed * dt)) goal = null
+        ahead = 1
+      } else if (ahead || side) {
+        const n = Math.hypot(ahead, side)
+        ahead /= n
+        side /= n
+        const s = Math.sin(yaw),
+          c = Math.cos(yaw)
+        advance(foot, (s * ahead + c * side) * speed * dt, (-c * ahead + s * side) * speed * dt)
+      }
+      const moving = ahead || side ? 1 : 0
+      if (!minimal) stride += moving * dt * speed * 2.1
+      height = lerp(height, ground(foot.x, foot.z), minimal ? 1 : 1 - Math.exp(-dt * 11))
+      let closest = place,
+        best = 7
+      for (const p of places) {
+        const d = Math.hypot(p.at[0] - foot.x, p.at[1] - foot.z)
+        if (d < best) {
+          best = d
+          closest = p.id
+        }
+      }
+      announce(closest)
+    }
+    // Eyes stay above the water while wading.
+    terrace.set(foot.x, Math.max(height, -1.35) + EYE + 0.026 * Math.sin(stride), foot.z)
+  }
+  terrace.set(foot.x, height + EYE, foot.z)
   function play() {
     cancelAnimationFrame(frame)
     prev = 0
@@ -325,10 +464,50 @@ export function createStudio(
     }
     return hit?.object.userData.floor ? -2 : -1
   }
+  // A tap on the beach picks up a shell, greets Chandu, or walks there.
+  function explore(e: PointerEvent) {
+    const b = canvas.getBoundingClientRect()
+    pointer.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2)
+    ray.setFromCamera(pointer, camera)
+    const { front, ground: sand } = model.coast
+    const hit = ray.intersectObject(front.root, true).find((it) => {
+      let node: T.Object3D | null = it.object
+      while (node) {
+        if (!node.visible) return false
+        node = node.parent
+      }
+      return !(it.object instanceof T.Sprite)
+    })
+    const floor = ray.intersectObject(sand)[0]
+    if (hit && (!floor || hit.distance < floor.distance + 0.2)) {
+      let node: T.Object3D | null = hit.object
+      while (node) {
+        if (typeof node.userData.shell === 'number' && hit.distance < 9) {
+          host.dispatchEvent(new CustomEvent('cw-shell', { detail: node.userData.shell }))
+          return
+        }
+        if (node.userData.person) {
+          front.greet()
+          host.dispatchEvent(new CustomEvent('cw-hello'))
+          return
+        }
+        node = node.parent
+      }
+    }
+    // The deck and pier are props, so accept their surface as well as sand.
+    const point = hit && (!floor || hit.distance < floor.distance) ? hit.point : floor?.point
+    if (!point || !walkable(point.x, point.z)) return
+    if (Math.hypot(point.x - foot.x, point.z - foot.z) > 45) return
+    flight = null
+    goal = { x: point.x, z: point.z }
+    dirty()
+  }
   function reset() {
     moved = false
     walk.copy(home)
     velocity = 0
+    goal = null
+    held.clear()
     heading += angleDelta(0, heading)
     tilt = -0.118
     dirty()
@@ -414,6 +593,11 @@ export function createStudio(
       if (!start || start.id !== e.pointerId) return
       grab = null
       if (minimal || e.timeStamp - start.at > 85) velocity = 0
+      if (beach && crossing === 1 && !start.moved) {
+        velocity = 0
+        explore(e)
+        return
+      }
       if (
         start.moved ||
         beach ||
@@ -456,7 +640,7 @@ export function createStudio(
   canvas.addEventListener(
     'wheel',
     (e) => {
-      if (modal || beach) return
+      if (modal) return
       e.preventDefault()
       clear()
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -500,18 +684,45 @@ export function createStudio(
       const previous = kind === 'cover' || (kind !== 'page' && x < 0.35)
       return (page + (previous ? -1 : 1) + count) % count
     },
-    sunset(value: boolean) {
-      evening = value
+    sky(at: number, name: Season) {
+      hourGoal = ((at % 24) + 24) % 24
+      season = seasons.indexOf(name)
+      settled = false
       dirty()
     },
+    // Held movement: 'forward', 'back', 'left', 'right' and 'run'.
+    move(direction: string, down: boolean) {
+      if (down && beach) held.add(direction)
+      else held.delete(direction)
+      dirty()
+    },
+    visit(id: string) {
+      const to = places.find((p) => p.id === id)
+      if (!to || !beach) return
+      held.clear()
+      goal = null
+      const [x, z] = to.at
+      flight = { from: foot.clone().setY(0), to: new T.Vector3(x, 0, z), t: 0 }
+      heading += angleDelta(Math.atan2(to.look[0] - x, z - to.look[2]), heading)
+      tilt = Math.atan2(to.look[1] - ground(x, z) - EYE, Math.hypot(to.look[0] - x, to.look[2] - z))
+      velocity = 0
+      announce(id)
+      dirty()
+    },
+    collect: model.coast.front.collect,
     beach(value: boolean) {
       if (beach === value) return
       beach = value
       grab = null
       clear()
       reset()
-      coastHeading = heading
-      if (value) tilt = -0.223
+      flight = null
+      if (value) {
+        foot.set(places[0].at[0], 0, places[0].at[1])
+        height = ground(foot.x, foot.z)
+        tilt = -0.13
+        announce('deck')
+      }
     },
     full(value: boolean, face = false) {
       fullBody = value
@@ -556,6 +767,7 @@ export function createStudio(
       observer.disconnect()
       cancelAnimationFrame(frame)
       model.dispose()
+      reflections.dispose()
       renderer.dispose()
       if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
       canvas.remove()

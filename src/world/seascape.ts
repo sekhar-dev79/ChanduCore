@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { type Kit } from './surface'
+import type { Climate } from './climate'
 import type { Point } from './stations'
 
 // Both sails are curved meshes with a shallow pocket along the line of the boom.
@@ -42,7 +43,7 @@ export function regatta(scene: T.Scene, k: Kit) {
     const y = 0.763 + i * 0.422
     rod(boat, [0.049, y, 0.006], [-1.34 + (y - 0.55) * 0.586, y, 0.056], 0.004, hull)
   }
-  const wing = coated('#485360', 10)
+  const wing = coated('#e9edf0', 10)
   wing.side = T.DoubleSide
   const birds = Array.from({ length: 6 }, (_, i) => {
     const bird = group(scene)
@@ -81,19 +82,22 @@ export function regatta(scene: T.Scene, k: Kit) {
     })
     return { bird, wings }
   })
-  return (time: number) => {
+  return (time: number, climate: Climate) => {
     const a = 0.056 * time + 0.21
     boat.position.set(
-      13.3 * Math.sin(a),
-      -0.885 + 0.114 * Math.sin(time * 1.74 - 0.32),
-      -25.41 - 3.5 * Math.cos(a),
+      13.3 * Math.sin(a) - 9,
+      -1.05 + 0.114 * Math.sin(time * 1.74 - 0.32),
+      -39 - 5.5 * Math.cos(a),
     )
     boat.rotation.set(
       0.027 * Math.cos(time * 1.57),
-      Math.atan2(-3.5 * Math.sin(a), 13.3 * Math.cos(a)) + 0.066,
+      Math.atan2(-5.5 * Math.sin(a), 13.3 * Math.cos(a)) + 0.066,
       0.048 * Math.cos(time * 1.69),
     )
+    // Gulls roost at night and sit out heavy rain.
+    const flying = climate.day > 0.25 && climate.rain < 0.5
     birds.forEach(({ bird, wings }, i) => {
+      bird.visible = flying
       const t = 0.175 * time + i * 0.068 - 0.295
       bird.position.set(
         15.1 * Math.sin(t),
@@ -110,6 +114,5 @@ export function regatta(scene: T.Scene, k: Kit) {
       wings[0].rotation.x = flap
       wings[1].rotation.x = -flap
     })
-    return boat.position
   }
 }

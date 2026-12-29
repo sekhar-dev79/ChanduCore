@@ -2,9 +2,7 @@ import * as T from 'three'
 import { type Kit, paper, seed } from './surface'
 import { patch, smooth, lerp, bell, sin, cos, pi } from './sculpt'
 
-// The thigh, patella and calf use the same continuous set of cross sections.
-// Bend angles rotate each section into the next one around the seated knee.
-export function denim(k: Kit, seat: T.Group) {
+function cloths(k: Kit) {
   const noise = seed(227)
   const cloth = paper(128, 128, (c) => {
     c.fillStyle = '#233449'
@@ -28,7 +26,10 @@ export function denim(k: Kit, seat: T.Group) {
   const belt = k.coated('#302a28', 25, '#231f1e')
   belt.side = T.DoubleSide
   const steel = k.coated('#96a3ac', 49, '#797f84')
-  k.orb(seat, 0, -1.042, 0.012, 0.675, 0.288, 0.409, '#21344a')
+  return { material, belt, steel }
+}
+
+function waist(k: Kit, seat: T.Group, belt: T.Material, steel: T.Material) {
   const band = patch(
     64,
     5,
@@ -43,14 +44,23 @@ export function denim(k: Kit, seat: T.Group) {
   k.bevel(seat, 0, -0.965, 0.21, 0.114, 0.068, 0.016, steel)
   k.bevel(seat, 0, -0.965, 0.22, 0.092, 0.045, 0.01, belt)
   k.bevel(seat, -0.023, -0.965, 0.227, 0.066, 0.007, 0.006, steel)
-  const legs: T.Group[] = []
-  for (const s of [-1, 1]) {
-    for (const a of [0.56, 1.19])
+  for (const s of [-1, 1])
+    for (const a of [0.56, 1.19, 2.3])
       k.bevel(seat, s * 0.323 * sin(a), -0.977, 0.208 * cos(a), 0.031, 0.104, 0.015, '#263952', [
         0,
         s * a,
         0,
       ])
+}
+
+// The thigh, patella and calf use the same continuous set of cross sections.
+// Bend angles rotate each section into the next one around the seated knee.
+export function denim(k: Kit, seat: T.Group) {
+  const { material, belt, steel } = cloths(k)
+  waist(k, seat, belt, steel)
+  k.orb(seat, 0, -1.042, 0.012, 0.675, 0.288, 0.409, '#21344a')
+  const legs: T.Group[] = []
+  for (const s of [-1, 1]) {
     const leg = k.group(seat, s * 0.172, -1.062, 0.019, s < 0 ? -0.215 : 0.144)
     const shift = s === 1 ? -0.067 : 0.089
     const knee = s === 1 ? -0.037 : 0.014
@@ -128,4 +138,72 @@ export function denim(k: Kit, seat: T.Group) {
     legs.push(shoe)
   }
   return legs
+}
+
+// Straight-leg jeans for the standing figure: a shared seat that divides at
+// the crotch, a slight break at the knee and folds stacked over the shoe.
+export function trousers(k: Kit, parent: T.Group) {
+  const { material, belt, steel } = cloths(k)
+  const hips = k.group(parent, 0, -0.1, 0)
+  waist(k, hips, belt, steel)
+  const shoes: T.Group[] = []
+  for (const s of [-1, 1]) {
+    const relaxed = s > 0 ? 1 : 0
+    const geo = patch(
+      56,
+      96,
+      (u, v) => {
+        const a = u * 2 * pi,
+          out = sin(a) * s,
+          front = cos(a)
+        // Above the crotch each leg is half of an elliptical pelvis.
+        const join = 1 - smooth(v, 0.1, 0.235)
+        const y = -1.03 - 1.385 * v
+        const hip = 0.318 + 0.03 * bell((v - 0.13) / 0.12)
+        const thigh = lerp(0.158, 0.112, smooth(v, 0.2, 0.52))
+        const calf = 0.012 * bell((v - 0.68) / 0.13) - 0.012 * smooth(v, 0.75, 1)
+        const w = thigh + calf,
+          center = 0.158 + 0.012 * smooth(v, 0.2, 1) + 0.02 * relaxed * v
+        const seat = 0.05 * bell((v - 0.12) / 0.11) * Math.max(0, -front)
+        const depth = lerp(0.198 + seat, w * 1.04, smooth(v, 0.08, 0.36))
+        const f =
+          0.02 * sin(44 * v + 3 * sin(a) + s) * bell((v - 0.93) / 0.08) +
+          0.013 * sin(62 * v + 2 * cos(a) - s) * bell((v - 0.53) / 0.09) +
+          0.01 * sin(38 * v + 4 * a) * bell((v - 0.2) / 0.08) +
+          0.007 * cos(6 * a + 9 * v)
+        const outer = lerp(center + w * out, out > 0 ? hip * out : 0.004 * out, join)
+        const knee = 0.028 * relaxed * bell((v - 0.5) / 0.2) - 0.018 * smooth(v, 0.55, 1)
+        return [
+          s * (outer + out * f),
+          y,
+          knee + 0.004 + front * depth * (1 + f * 3.2),
+          u * 5,
+          v * 9,
+        ]
+      },
+      (u, v) => {
+        const a = u * 2 * pi,
+          out = sin(a) * s
+        const inseam = 0.34 * smooth(-out, 0.1, 0.9) * bell((v - 0.24) / 0.17)
+        const wear =
+          0.14 * smooth(cos(a), 0.3, 1) * (bell((v - 0.3) / 0.14) + bell((v - 0.52) / 0.07))
+        return (
+          0.84 +
+          wear -
+          inseam -
+          0.16 * bell((out - 1) * 40) +
+          0.1 * sin(44 * v + 3 * sin(a) + s) * bell((v - 0.93) / 0.08)
+        )
+      },
+      true,
+    )
+    const leg = k.mesh(parent, geo, material, 0, 0, 0)
+    leg.name = 'Denim • standing'
+    leg.castShadow = leg.receiveShadow = true
+    // Back pocket with a folded hem.
+    k.bevel(parent, s * 0.15, -1.2, -0.199, 0.15, 0.17, 0.014, '#2b405b', [0.05, -s * 0.42, 0])
+    k.bevel(parent, s * 0.15, -1.125, -0.206, 0.152, 0.02, 0.016, '#36506e', [0.05, -s * 0.42, 0])
+    shoes.push(k.group(parent, s * (0.17 + 0.02 * relaxed), -2.41, 0.065, s * 0.16))
+  }
+  return shoes
 }

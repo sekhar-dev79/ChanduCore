@@ -139,8 +139,8 @@ function volume(origin: Point, step: number) {
     const colors: number[] = [],
       normal = geo.attributes.normal
     const c = new T.Color(),
-      light = new T.Color('#ffb989'),
-      base = new T.Color('#d6875b')
+      light = new T.Color('#f6b48e'),
+      base = new T.Color('#c98460')
     for (let i = 0; i < points.length; i += 3) {
       const nx = normal.getX(i / 3),
         ny = normal.getY(i / 3),
@@ -359,8 +359,7 @@ export function sculptHand(k: Kit, parent: T.Group, grip: boolean) {
   nail.side = T.DoubleSide
   nail.vertexColors = true
   for (const geo of nails) k.mesh(parent, geo, nail, 0, 0, 0)
-  const skin = k.coated('#fff', 14, '#351f16')
-  skin.vertexColors = true
+  const skin = k.flesh()
   const m = k.mesh(parent, surface, skin, 0, 0, 0)
   m.castShadow = m.receiveShadow = true
   m.name = grip ? 'Coffee • flexed grip' : 'Relaxed hand'

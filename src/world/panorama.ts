@@ -1,4 +1,5 @@
 import { angleDelta, bearing, nearest, stops, bookAt } from './stations'
+import { phaseAt } from './climate'
 import type { Studio } from './studio'
 
 // Six 90-degree views of the same studio for browsers without WebGL 2.
@@ -147,9 +148,13 @@ export function panorama(
     tap() {
       return undefined
     },
-    sunset(value) {
-      view.classList.toggle('is-sunset', value)
+    sky(hour) {
+      view.dataset.phase = phaseAt(hour)
     },
+    // Walking needs the live scene. Here the beach is a single view.
+    move() {},
+    visit() {},
+    collect() {},
     beach(value) {
       view.classList.toggle('is-beach', value)
     },

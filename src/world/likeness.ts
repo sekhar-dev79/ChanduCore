@@ -6,10 +6,10 @@ import { type Vertex, patch, clamp, smooth, lerp, sin, cos, pi, bell } from './s
 // The frontal surface uses the portrait landmarks. Away from the photograph
 // we infer the cranium, jaw angle, under-chin and ear depth in the same units.
 export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
-  const node = k.group(parent, 0, -0.012, 0.035)
+  const node = k.group(parent, 0, -0.016, 0.035)
   node.name = 'Chandra • fitted head'
   node.userData.dynamic = true
-  node.scale.set(0.955, 0.958, 0.95)
+  node.scale.set(0.82, 0.825, 0.83)
   const px = 0.000824
   function photo(x: number, y: number, z: number): Vertex {
     const correction = 1 - z * 0.00035
@@ -70,9 +70,11 @@ export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
         ((x < 562 ? 1 : -1) * edge * (8 * bell((y - 488) / 91) + 5 * bell((y - 605) / 75))) / 1121
       return p
     }
-    const occiput = sample(j, 3) + 31 * bell((y - 393) / 180) - 19 * bell((y - 594) / 50)
+    // The back of the skull is fullest level with the brow, then turns in
+    // steadily below the occipital ridge to meet the nape.
+    const occiput = sample(j, 3) * (1 - 0.2 * smooth(y, 455, 585)) + 27 * bell((y - 372) / 150)
     const p = photo(x, y, base - occiput * back)
-    p[0] *= 1 - 0.18 * smooth(y, 538, 676) * smooth(back, 0.01, 0.72)
+    p[0] *= 1 - 0.27 * smooth(y, 452, 640) * smooth(back, 0.01, 0.78)
     p[1] -= 0.012 * bell((y - 470) / 102) * back
     // Map the sideburn to the mandibular edge. The nape is inside the
     // separate neck and below the hair cap.
@@ -80,13 +82,45 @@ export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
     p[4] = 1 - (209 + 35 * sin(0.071 * y + 6 * a)) / 1403
     return p
   }
+  const tone = new T.Color('#eeaa82'),
+    shadow = new T.Color('#1b1512')
+  // Lower edge of the haircut, as an angle from the nose to the nape. It
+  // clears the top of the ear, drops behind it, and ends above the collar.
+  function line(a: number) {
+    const t = Math.abs(a)
+    return (
+      172 +
+      93 * smooth(t, 0.22, 1.04) +
+      143 * smooth(t, 0.95, 1.46) +
+      122 * smooth(t, 1.78, 2.28) +
+      38 * smooth(t, 2.28, pi) +
+      6 * cos(7 * a) +
+      3 * sin(25 * a)
+    )
+  }
+  // Density of the beard on the sides: a sideburn in front of the ear that
+  // widens over the corner of the jaw. The photograph supplies the front.
+  function beard(t: number, y: number) {
+    const f = clamp((y - 430) / 240, 0, 1)
+    const center = 1.44 - 0.02 * f - 0.2 * f * f,
+      wide = 0.15 + 0.2 * f + 0.2 * f * f
+    return (
+      (1 - smooth(Math.abs(t - center), wide * 0.55, wide * 1.35)) *
+      smooth(y, 380, 440) *
+      (1 - smooth(y, 672, 735) * 0.6)
+    )
+  }
   const front = patch(
     sides,
     head.length - 1,
     (u, v, i, j) => surface((u - 0.5) * pi, head[j][0]),
     (u, v) => {
       const y = 96 + 658 * v
-      return 1.03 - 0.44 * smooth(Math.abs(u - 0.5), 0.31, 0.49) - 0.28 * smooth(y, 696, 755)
+      const t = Math.abs(u - 0.5) * pi
+      return (
+        (1.03 - 0.2 * smooth(Math.abs(u - 0.5), 0.33, 0.49) - 0.3 * smooth(y, 690, 755)) *
+        (1 - 0.62 * beard(t, y) * smooth(t, 1.12, 1.5))
+      )
     },
   )
   const face = k.mesh(node, front, facePaint, 0, 0, 0)
@@ -97,13 +131,29 @@ export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
     head.length - 1,
     (u, v, i, j) => {
       const p = surface(u < 0.5 ? pi * (0.5 + u) : pi * (u - 1.5), head[j][0])
-      p[3] = 0.48 + 0.092 * sin(22 * u + sin(38 * v))
-      p[4] = 1 - (193 + 39 * sin(59 * v + 15 * u)) / 1403
+      // Keep the scalp safely beneath the hair volume.
+      const under = 0.93 + 0.07 * smooth(head[j][0], 330, 440)
+      p[0] *= under
+      p[2] = lerp(0, p[2], under)
+      p[1] -= 0.012 * (1 - smooth(head[j][0], 96, 220))
       return p
     },
-    (u, v) => 0.5 + 0.14 * cos(2 * pi * u) - 0.15 * smooth(v, 0.78, 1),
+    (u, v) => {
+      const a = u < 0.5 ? pi * (0.5 + u) : pi * (u - 1.5)
+      const y = 96 + 658 * v,
+        edge = line(a)
+      // Skin fade: clipped hair thins into the nape and around the ears.
+      const clipped = 1 - smooth(y, edge - 14, edge + 58)
+      const stubble = clamp(clipped * 0.96 + beard(Math.abs(a), y) * 0.72, 0, 0.97)
+      const c = tone
+        .clone()
+        .multiplyScalar(0.94 - 0.42 * smooth(y, 610, 735) - 0.12 * bell((Math.abs(a) - 1.75) / 0.2))
+      return c.lerp(shadow, stubble)
+    },
   )
-  k.mesh(node, rear, hairPaint, 0, 0, 0).castShadow = true
+  const nape = k.mesh(node, rear, k.flesh(0.7), 0, 0, 0)
+  nape.name = 'Chandra • skin fade and nape'
+  nape.castShadow = true
   // Eyelids follow the two measured arcs. A thin independent surface
   // folds over the eye, keeping the gaze and the rest of the face still.
   const eyelids = [
@@ -155,18 +205,6 @@ export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
   // Continuous swept locks. The fringe stays registered to the original
   // hairline while short waves turn down behind the helix and into the nape.
   const random = seed(724)
-  const line = (a: number) => {
-    const t = Math.abs(a)
-    return (
-      172 +
-      93 * smooth(t, 0.22, 1.04) +
-      139 * smooth(t, 0.95, 1.51) +
-      187 * smooth(t, 1.55, 2.31) +
-      12 * smooth(t, 2.32, pi) +
-      8 * cos(7 * a) +
-      3 * sin(25 * a)
-    )
-  }
   const scalp = (a: number, y: number, raise: number): Vertex => {
     const p = surface(a, Math.max(y, 96))
     const h = clamp((320 - y) / 224, -0.31, 1)
@@ -179,6 +217,8 @@ export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
     p[2] = lerp(p[2], 0.012 + 0.191 * z * volume, blend)
     p[1] += 0.005 * blend
 
+    // Barbered sides: the locks lie closer to the scalp below the temples.
+    raise *= 1 - 0.62 * smooth(y, 330, 520) * smooth(Math.abs(a), 1.1, 1.6)
     p[0] += x * raise * (1 - top)
     p[1] += h * raise * (1 - 0.87 * top) + 0.004 * top
     p[2] += z * raise * (1 - top)
@@ -213,7 +253,7 @@ export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
   // tangent so their highlights move together under the studio key light.
   for (let n = 0; n < strips; n++) {
     const a0 = 2 * pi * ((n + 0.5) / strips - 0.5),
-      start = random() * 54 + 93
+      start = random() * 40 + 88
     const sweep = 0.07 * (random() - 0.5) - 0.15 * sin(a0)
     for (let j = 0; j < 5; j++) {
       const off = (random() - 0.5) * 0.054,
@@ -253,13 +293,51 @@ export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
   locks.setAttribute('color', new T.Float32BufferAttribute(shade, 3))
   locks.computeVertexNormals()
   k.mesh(node, locks, hairPaint, 0, 0, 0).name = 'Waves • crown and temples'
+  // Individual beard hairs over the jaw corner and sideburn. They cover the
+  // grazing edge of the photograph, where one pixel spans a wide strip.
+  const whiskers: number[] = [],
+    dark: number[] = []
+  const root = new T.Vector3(),
+    tip = new T.Vector3(),
+    across = new T.Vector3()
+  for (let i = 0; i < 9000; i++) {
+    const t = 1.02 + random() * 0.95,
+      y = 400 + random() * 330,
+      side = random() < 0.5 ? -1 : 1
+    if (random() > beard(t, y) * smooth(t, 1.04, 1.42) * 0.8) continue
+    const a = side * t,
+      grow = 13 + random() * 17
+    const from = surface(a, y),
+      to = surface(a - side * (0.02 + 0.05 * random()), Math.min(752, y + grow))
+    const out = 0.0045 + random() * 0.006
+    root.set(from[0], from[1], from[2])
+    tip.set(to[0] + sin(a) * out, to[1], to[2] + cos(a) * out)
+    across.set(cos(a), 0.2, -sin(a)).multiplyScalar(0.0008 + random() * 0.0007)
+    root.x += sin(a) * 0.001
+    root.z += cos(a) * 0.001
+    whiskers.push(
+      ...root.clone().add(across).toArray(),
+      ...root.clone().sub(across).toArray(),
+      ...tip.toArray(),
+    )
+    const v = 0.012 + random() * 0.022
+    for (let j = 0; j < 3; j++) dark.push(v * 1.12, v, v * 0.9)
+  }
+  const fuzz = new T.BufferGeometry()
+  fuzz.setAttribute('position', new T.Float32BufferAttribute(whiskers, 3))
+  fuzz.setAttribute('color', new T.Float32BufferAttribute(dark, 3))
+  fuzz.computeVertexNormals()
+  const bristle = k.coated('#ffffff', 1)
+  bristle.envMapIntensity = 0
+  bristle.vertexColors = true
+  bristle.side = T.DoubleSide
+  k.mesh(node, fuzz, bristle, 0, 0, 0).name = 'Beard • jaw and sideburns'
   // Polar ear shell. The outside roll and inner fork are part of the same
   // continuous surface as the lobe, with the auditory bowl recessed into it.
-  const earPaint = k.coated('#ffffff', 14, '#311e13')
-  earPaint.vertexColors = true
-  earPaint.side = T.DoubleSide
+  const earPaint = k.flesh(0.58)
   for (const sign of [-1, 1]) {
-    const ear = k.group(node, sign * 0.165, -0.061, 0.005)
+    const ear = k.group(node, sign * 0.163, -0.06, -0.004)
+    ear.rotation.set(-0.17, sign * 0.1, 0)
     const shell = patch(
       54,
       28,
@@ -269,7 +347,7 @@ export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
         const w = cos(a) * r,
           h = sin(a) * r
         const fold =
-          0.009 * bell((v - 0.438) / 0.068) + 0.006 * bell((v - 0.214 + 0.048 * w) / 0.061)
+          0.0075 * bell((v - 0.438) / 0.068) + 0.006 * bell((v - 0.214 + 0.048 * w) / 0.061)
         const tragus = 0.011 * bell((w - 0.38) / 0.18) * bell((h + 0.16) / 0.28)
         const ridge = fold + tragus - 0.005 * bell(w / 0.4) * bell(h / 0.46)
         const x =
@@ -294,24 +372,11 @@ export function likeness(k: Kit, parent: T.Group, src: T.Texture) {
           0.05 * w -
           0.23 * h -
           0.33 * bowl
-        return new T.Color('#933f2b').lerp(new T.Color('#ffc297'), clamp(c, 0.06, 1))
+        return new T.Color('#a45f47').lerp(new T.Color('#f0ae89'), clamp(c, 0.1, 1))
       },
       true,
     )
     k.mesh(ear, shell, earPaint, 0, 0, 0)
-    const rim = k.coated('#efa97e', 15, '#281714')
-    const antihelix = new T.CatmullRomCurve3(
-      [
-        [0.013, -0.026, 0.006],
-        [0.018, -0.014, -0.007],
-        [0.022, 0.007, -0.019],
-        [0.021, 0.026, -0.019],
-        [0.015, 0.032, -0.003],
-      ].map(([x, y, z]) => new T.Vector3(sign * x, y, z)),
-    )
-    k.mesh(ear, new T.TubeGeometry(antihelix, 18, 0.0044, 8), rim, 0, 0, 0)
-    k.orb(ear, sign * 0.014, -0.009, 0.013, 0.012, 0.022, 0.013, rim)
-    k.orb(ear, sign * 0.011, -0.04, 0.006, 0.023, 0.03, 0.025, rim)
   }
   return { node, blink }
 }

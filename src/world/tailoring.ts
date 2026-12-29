@@ -16,12 +16,12 @@ const torso = [
   [0.491, 0.404, 0.216, 0.013],
   [0.551, 0.379, 0.216, 0.015],
   [0.651, 0.35, 0.209, 0.013],
-  [0.721, 0.337, 0.206, 0.007],
-  [0.806, 0.336, 0.208, 0.006],
-  [0.878, 0.34, 0.21, 0.002],
-  [0.911, 0.326, 0.204, 0.001],
-  [0.948, 0.312, 0.189, 0],
-  [1.004, 0.302, 0.182, 0],
+  [0.75, 0.334, 0.204, 0.009],
+  [0.87, 0.326, 0.2, 0.007],
+  [0.97, 0.328, 0.202, 0.003],
+  [1.011, 0.32, 0.2, 0.001],
+  [1.048, 0.312, 0.189, 0],
+  [1.104, 0.302, 0.182, 0],
 ]
 function section(t: number) {
   let j = 0
@@ -55,7 +55,7 @@ function weave(k: Kit) {
 }
 function folds(x: number, t: number, a: number) {
   const side = smooth(Math.abs(x), 0.06, 0.32)
-  const waist = smooth(t, 0.638, 0.88)
+  const waist = smooth(t, 0.68, 0.98)
   const arm = bell((t - 0.58 - 0.24 * Math.abs(x)) / 0.16) * side
   const crease =
     sin(t * 67 + 3 * sin(x * 10 + t * 4) + x * 4) * 0.007 +
@@ -82,7 +82,7 @@ function rim(t: number) {
 function placket(t: number) {
   return 0.006 * sin(13 * t - 0.69) + 0.005 * smooth(t, 0.66, 0.94)
 }
-export function tailoring(k: Kit, body: T.Group, src: T.Texture) {
+export function tailoring(k: Kit, body: T.Group) {
   const cloth = weave(k)
   const shoulder = k.group(body, -0.365, -0.453, 0)
   shoulder.name = 'Coffee arm'
@@ -95,9 +95,9 @@ export function tailoring(k: Kit, body: T.Group, src: T.Texture) {
     item.name = name
     return item
   }
-  const skin = k.coated(src, 10, '#180f0a')
-  skin.side = T.DoubleSide
-  skin.vertexColors = true
+  const skin = k.flesh()
+  const throat = new T.Color('#eba57c'),
+    stubble = new T.Color('#1b1512')
   // The neck tucks under the jaw and flares at the clavicles, with two
   // slight sternal ridges converging toward the base of the opening.
   const neck = lay(
@@ -110,27 +110,32 @@ export function tailoring(k: Kit, body: T.Group, src: T.Texture) {
         const flare = smooth(t, 0.22, 0.46),
           base = smooth(t, 0.366, 0.53)
         const tendons = bell((Math.abs(a) - (0.97 - 0.75 * flare)) / 0.19)
-        const r = 0.122 + 0.014 * flare + 0.033 * base + 0.004 * tendons
-        const d = 0.118 + 0.034 * flare + 0.024 * base + 0.004 * tendons
+        // The column leans forward from the shoulders into the skull, with
+        // the trapezius filling out either side of the spine.
+        const traps = bell((Math.abs(a) - 2.2) / 0.5) * smooth(t, 0.14, 0.3)
+        const r = 0.107 + 0.013 * flare + 0.046 * base + 0.004 * tendons + 0.017 * traps
+        const d = 0.107 + 0.034 * flare + 0.029 * base + 0.004 * tendons + 0.006 * traps
         const z =
-          0.018 +
+          0.03 -
+          0.012 * smooth(t, 0.1, 0.3) +
           0.011 * flare +
           d * cos(a) +
           0.012 * bell((t - 0.344) / 0.061) * bell(a / 0.84) -
           0.008 * bell((t - 0.43) / 0.023) * bell(a / 0.3)
-        return [
-          r * sin(a),
-          -t,
-          z,
-          (563 + 76 * sin(a)) / 1121,
-          1 - (780 + 106 * v + 7 * cos(a * 4)) / 1403,
-        ]
+        return [r * sin(a), -t, z, u, v]
       },
-      (u, v) =>
-        0.49 +
-        0.6 * smooth(v, 0.295, 0.76) -
-        0.16 * smooth(Math.abs(u - 0.5), 0.18, 0.42) -
-        0.14 * smooth(v, 0.73, 0.94),
+      (u, v) => {
+        const a = Math.abs(u - 0.5) * 2 * pi,
+          t = 0.078 + 0.47 * v
+        const chin = (1 - smooth(t, 0.2, 0.315)) * (1 - smooth(a, 1, 1.9))
+        const cord = bell((a - (0.97 - 0.75 * smooth(t, 0.22, 0.46)) - 0.16) / 0.1)
+        const collar = bell((t - 0.262) / 0.03) * smooth(a, 1.1, 1.8)
+        const nape = (1 - smooth(t, 0.105, 0.19)) * smooth(a, 1.75, 2.35)
+        return throat
+          .clone()
+          .multiplyScalar(1.03 - 0.4 * chin - 0.07 * cord - 0.2 * collar)
+          .lerp(stubble, 0.8 * nape)
+      },
       true,
     ),
     'Neck',
@@ -144,7 +149,7 @@ export function tailoring(k: Kit, body: T.Group, src: T.Texture) {
         78,
         90,
         (u, v) => {
-          const t = 0.236 + 0.768 * v,
+          const t = 0.236 + 0.868 * v,
             [w, d, h] = section(t)
           const start = Math.asin(clamp(rim(t) / w, 0, 1))
           const a = lerp(start, pi, u)
@@ -163,13 +168,13 @@ export function tailoring(k: Kit, body: T.Group, src: T.Texture) {
             ax = Math.abs(x)
           const seam = bell((ax - 0.316) / 0.047) * bell((t - 0.601) / 0.187)
           const under = bell((t - 0.381 - 0.28 * ax) / 0.075) * bell((ax - 0.133) / 0.092)
-          const gather = bell((t - 0.965) / 0.061)
+          const gather = bell((t - 1.065) / 0.061)
           const pocket =
             side === 1 && u < 0.4 ? bell((t - 0.781) / 0.018) * bell((ax - 0.185) / 0.099) : 0
           return clamp(
             0.96 -
               0.34 * seam -
-              0.49 * under -
+              0.49 * under * (1 - smooth(u, 0.3, 0.5)) -
               0.28 * gather -
               0.18 * pocket -
               0.1 * bell((ax - 0.028) / 0.013) +
@@ -259,16 +264,16 @@ export function tailoring(k: Kit, body: T.Group, src: T.Texture) {
       )
     sleeve(
       [
-        [0.275, -0.423, -0.011],
-        [0.342, -0.446, -0.009],
-        [0.385, -0.505, -0.002],
-        [0.402, -0.59, 0.005],
+        [0.262, -0.43, -0.004],
+        [0.322, -0.444, -0.003],
+        [0.372, -0.5, 0],
+        [0.4, -0.585, 0.006],
         [0.421, -0.667, 0.021],
         [0.436, -0.733, 0.039],
         [0.447, -0.788, 0.058],
         [0.449, -0.81, 0.065],
       ],
-      [0.062, 0.105, 0.12, 0.114, 0.101, 0.103, 0.101, 0.084],
+      [0.068, 0.101, 0.115, 0.107, 0.096, 0.095, 0.093, 0.078],
       0.052,
     )
     sleeve(
@@ -280,7 +285,7 @@ export function tailoring(k: Kit, body: T.Group, src: T.Texture) {
         [0.451, -0.799, 0.059],
         [0.45, -0.802, 0.06],
       ],
-      [0.097, 0.111, 0.108, 0.108, 0.103, 0.083],
+      [0.088, 0.102, 0.1, 0.1, 0.095, 0.077],
       0.021,
     )
   }
@@ -290,7 +295,7 @@ export function tailoring(k: Kit, body: T.Group, src: T.Texture) {
       9,
       51,
       (u, v) => {
-        const t = 0.477 + 0.504 * v,
+        const t = 0.477 + 0.604 * v,
           x = placket(t) + (u - 0.5) * 0.05
         return [x, -t, front(x, t) + 0.005 + 0.002 * sin(pi * u), u * 0.3, v * 3]
       },
@@ -298,7 +303,7 @@ export function tailoring(k: Kit, body: T.Group, src: T.Texture) {
     ),
     'Placket',
   )
-  for (const t of [0.51, 0.655, 0.8, 0.929]) {
+  for (const t of [0.51, 0.655, 0.8, 0.94, 1.045]) {
     const x = placket(t),
       z = front(x, t) + 0.012
     k.cyl(body, x, -t, z, 0.022, 0.009, ink, [pi / 2, 0, 0])

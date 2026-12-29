@@ -145,12 +145,35 @@ export function workshop(scene: T.Scene, refresh: () => void) {
   function lit(color: string | T.Texture) {
     return new T.MeshBasicMaterial(typeof color === 'string' ? { color } : { map: keep(color) })
   }
+  // Physically based finish. The gloss and specular tint used by the makers
+  // become roughness and, for the brightest polished tints, metalness.
+  const tint = new T.Color()
   function coated(color: string | T.Texture, shine = 22, specular = '#333032') {
-    return new T.MeshPhongMaterial({
+    tint.set(specular)
+    const polished = shine >= 45 && tint.r + tint.g + tint.b > 0.7
+    return new T.MeshStandardMaterial({
       ...(typeof color === 'string' ? { color } : { map: keep(color) }),
-      shininess: shine,
-      specular,
+      roughness: Math.min(0.96, Math.max(0.2, 1 - shine / 85)),
+      metalness: polished ? 0.62 : 0,
     })
+  }
+  // Skin shares one recipe with the photographed face so that arms, neck and
+  // hands stay in the same tone under every light. Vertex colours carry it.
+  function flesh(rough = 0.62) {
+    const m = new T.MeshStandardMaterial({
+      vertexColors: true,
+      side: T.DoubleSide,
+      roughness: rough,
+      color: new T.Color(0.77, 0.77, 0.77),
+      emissive: new T.Color(0.25, 0.23, 0.22),
+    })
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n totalEmissiveRadiance *= vColor;',
+      )
+    }
+    return m
   }
   const paint = coated('#ffffff', 18, '#161418'),
     metal = coated('#ffffff', 52, '#908078')
@@ -420,6 +443,7 @@ export function workshop(scene: T.Scene, refresh: () => void) {
     image,
     lit,
     coated,
+    flesh,
     board,
     group,
     mesh,
