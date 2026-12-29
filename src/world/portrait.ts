@@ -1,4 +1,4 @@
-import { denim, trousers } from './denim'
+import { denim, trousers, LEG } from './denim'
 import { sneaker } from './shoes'
 import { wristwatch } from './watch'
 import { sculptHand } from './hands'
@@ -8,7 +8,7 @@ import type { Point } from './stations'
 
 import { tailoring } from './tailoring'
 import { sweep, sin, cos, pi } from './sculpt'
-import { likeness } from './likeness'
+import { likeness, NECK } from './likeness'
 // The seated torso rises this far above the lap.
 const LIFT = 0.1
 
@@ -79,8 +79,9 @@ export function portrait(k: Kit, seat: T.Group, photo?: HTMLImageElement) {
     [0.056, 0.076, 0.077, 0.075, 0.062, 0.053, 0.048],
     skin,
   )
-  const joint = paint('#d6976f', 12)
-  joint.emissive.set('#3c2419')
+  const joint = paint('#cd9170', 32)
+  joint.color.multiplyScalar(0.82)
+  joint.emissive.set('#5b3a2b').multiplyScalar(0.87)
   orb(shoulder, -0.078, -0.36, 0.058, 0.155, 0.175, 0.162, joint, [-0.45, 0, 0])
   orb(elbow, -0.006, -0.003, 0.006, 0.15, 0.15, 0.148, joint)
   const wrist = group(elbow, 0.065, 0.205, 0.36)
@@ -216,12 +217,12 @@ export function portrait(k: Kit, seat: T.Group, photo?: HTMLImageElement) {
       (-0.064 - 0.048 * sin(t * 0.69) * motion + 0.06 * focus) * (1 - lift) - 0.048 * lift
     headNode.rotation.x = 0.019 + 0.019 * sin(t * 1.52) * motion + 0.16 * lift - 0.046 * sip
     headNode.rotation.z = -0.015 * motion * sin(t * 0.87) - 0.019 * lift
-    headNode.position.z = 0.035 + 0.063 * lift + 0.003 * breathe
-    headNode.position.y = -0.016 - 0.029 * lift + 0.003 * breathe
+    headNode.position.z = NECK.z + 0.063 * lift + 0.003 * breathe
+    headNode.position.y = NECK.y - 0.029 * lift + 0.003 * breathe
     destination.copy(startGrip)
     destination.x += 0.216 * lift
     destination.y += 0.354 * lift + 0.006 * breathe * (1 - lift)
-    destination.z += 0.069 * sin(pi * lift) - 0.141 * lift
+    destination.z += 0.069 * sin(pi * lift) - 0.122 * lift
     neck.morphTargetInfluences![0] = lift
     axis.copy(destination).sub(shoulder.position)
     const reach = axis.length()
@@ -257,7 +258,7 @@ export function portrait(k: Kit, seat: T.Group, photo?: HTMLImageElement) {
 
 // A standing pose for the shore: weight on one leg, one hand relaxed and the
 // other free to wave. The face, haircut, shirt and skin are the same builders.
-export const STANDING = 2.52
+export const STANDING = 2.52 + LEG
 export function standing(k: Kit, parent: T.Group, photo?: HTMLImageElement) {
   const { group, mesh } = k
   const root = group(parent)

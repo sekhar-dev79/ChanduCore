@@ -6,22 +6,22 @@ import type { Point } from './stations'
 // Cross-sections from the base of the neck to the belt. The back follows
 // the chair and the front rounds into the lap of the seated figure.
 const torso = [
-  [0.218, 0.127, 0.126, -0.004],
-  [0.261, 0.137, 0.133, 0.002],
-  [0.293, 0.174, 0.152, 0.005],
-  [0.32, 0.248, 0.168, 0.007],
-  [0.354, 0.339, 0.184, 0.007],
-  [0.39, 0.392, 0.198, 0.009],
-  [0.431, 0.411, 0.209, 0.011],
-  [0.491, 0.404, 0.216, 0.013],
-  [0.551, 0.379, 0.216, 0.015],
-  [0.651, 0.35, 0.209, 0.013],
-  [0.75, 0.334, 0.204, 0.009],
-  [0.87, 0.326, 0.2, 0.007],
-  [0.97, 0.328, 0.202, 0.003],
+  [0.218, 0.135, 0.135, -0.025],
+  [0.261, 0.146, 0.147, -0.018],
+  [0.293, 0.19, 0.163, -0.01],
+  [0.32, 0.262, 0.176, -0.003],
+  [0.354, 0.35, 0.191, 0.002],
+  [0.39, 0.404, 0.204, 0.006],
+  [0.431, 0.424, 0.214, 0.01],
+  [0.491, 0.417, 0.222, 0.013],
+  [0.551, 0.394, 0.224, 0.015],
+  [0.651, 0.366, 0.218, 0.013],
+  [0.75, 0.351, 0.214, 0.01],
+  [0.87, 0.344, 0.212, 0.008],
+  [0.97, 0.335, 0.209, 0.004],
   [1.011, 0.32, 0.2, 0.001],
-  [1.048, 0.312, 0.189, 0],
-  [1.104, 0.302, 0.182, 0],
+  [1.048, 0.305, 0.186, 0],
+  [1.104, 0.296, 0.178, 0],
 ]
 function section(t: number) {
   let j = 0
@@ -55,17 +55,17 @@ function weave(k: Kit) {
 }
 function folds(x: number, t: number, a: number) {
   const side = smooth(Math.abs(x), 0.06, 0.32)
-  const waist = smooth(t, 0.68, 0.98)
+  const waist = smooth(t, 0.68, 0.96) * (1 - 0.8 * smooth(t, 1, 1.06))
   const arm = bell((t - 0.58 - 0.24 * Math.abs(x)) / 0.16) * side
   const crease =
-    sin(t * 67 + 3 * sin(x * 10 + t * 4) + x * 4) * 0.007 +
-    sin(t * 81 - 17 * x + 2.8 * cos(10 * x)) * 0.005
+    sin(t * 38 + 3.4 * sin(x * 7 + t * 5) + x * 9) * 0.0042 +
+    sin(t * 59 - 23 * x + 2.8 * cos(8 * x + t * 9)) * 0.0036
   const upper = 0.0028 * sin(t * 14 - x * 53 + 2 * sin(t * 15)) + 0.0015 * cos(x * 81 + t * 6)
   return (
     (waist * crease +
       arm *
-        (0.008 * sin(t * 66 + 28 * Math.abs(x) + 2 * sin(x * 16)) +
-          0.005 * sin(t * 35 - 46 * Math.abs(x))) +
+        (0.0055 * sin(t * 44 + 31 * Math.abs(x) + 2 * sin(x * 16)) +
+          0.0045 * sin(t * 35 - 46 * Math.abs(x))) +
       upper * (0.16 + 0.9 * side) +
       0.003 * sin(a * 13 + t * 4) * waist) *
     smooth(t, 0.28, 0.4)
@@ -79,6 +79,8 @@ function front(x: number, t: number) {
 function rim(t: number) {
   return 0.115 * (1 - smooth(t, 0.272, 0.49))
 }
+// Trim sits just proud of the cloth it is sewn to.
+const raised = ([x, y, z, u, v]: Vertex): Vertex => [x, y, z + 0.004, u, v]
 function placket(t: number) {
   return 0.006 * sin(13 * t - 0.69) + 0.005 * smooth(t, 0.66, 0.94)
 }
@@ -96,8 +98,7 @@ export function tailoring(k: Kit, body: T.Group) {
     return item
   }
   const skin = k.flesh()
-  const throat = new T.Color('#eba57c'),
-    stubble = new T.Color('#1b1512')
+  const throat = new T.Color('#eba57c')
   // The neck tucks under the jaw and flares at the clavicles, with two
   // slight sternal ridges converging toward the base of the opening.
   const neck = lay(
@@ -112,13 +113,12 @@ export function tailoring(k: Kit, body: T.Group) {
         const tendons = bell((Math.abs(a) - (0.97 - 0.75 * flare)) / 0.19)
         // The column leans forward from the shoulders into the skull, with
         // the trapezius filling out either side of the spine.
-        const traps = bell((Math.abs(a) - 2.2) / 0.5) * smooth(t, 0.14, 0.3)
-        const r = 0.107 + 0.013 * flare + 0.046 * base + 0.004 * tendons + 0.017 * traps
-        const d = 0.107 + 0.034 * flare + 0.029 * base + 0.004 * tendons + 0.006 * traps
+        const traps = bell((Math.abs(a) - 2.2) / 0.5) * smooth(t, 0.17, 0.32)
+        const r = 0.119 + 0.013 * flare + 0.046 * base + 0.004 * tendons + 0.032 * traps
+        const d = 0.113 + 0.034 * flare + 0.029 * base + 0.004 * tendons + 0.012 * traps
         const z =
-          0.03 -
-          0.012 * smooth(t, 0.1, 0.3) +
-          0.011 * flare +
+          -0.04 +
+          0.074 * smooth(t, 0.2, 0.47) +
           d * cos(a) +
           0.012 * bell((t - 0.344) / 0.061) * bell(a / 0.84) -
           0.008 * bell((t - 0.43) / 0.023) * bell(a / 0.3)
@@ -130,11 +130,8 @@ export function tailoring(k: Kit, body: T.Group) {
         const chin = (1 - smooth(t, 0.2, 0.315)) * (1 - smooth(a, 1, 1.9))
         const cord = bell((a - (0.97 - 0.75 * smooth(t, 0.22, 0.46)) - 0.16) / 0.1)
         const collar = bell((t - 0.262) / 0.03) * smooth(a, 1.1, 1.8)
-        const nape = (1 - smooth(t, 0.105, 0.19)) * smooth(a, 1.75, 2.35)
-        return throat
-          .clone()
-          .multiplyScalar(1.03 - 0.4 * chin - 0.07 * cord - 0.2 * collar)
-          .lerp(stubble, 0.8 * nape)
+
+        return throat.clone().multiplyScalar(1.03 - 0.4 * chin - 0.07 * cord - 0.2 * collar)
       },
       true,
     ),
@@ -149,7 +146,8 @@ export function tailoring(k: Kit, body: T.Group) {
         78,
         90,
         (u, v) => {
-          const t = 0.236 + 0.868 * v,
+          const top = lerp(0.31, 0.236, smooth(u, 0.12, 0.42)),
+            t = top + (1.104 - top) * v,
             [w, d, h] = section(t)
           const start = Math.asin(clamp(rim(t) / w, 0, 1))
           const a = lerp(start, pi, u)
@@ -203,7 +201,7 @@ export function tailoring(k: Kit, body: T.Group) {
       'Facing',
     )
     lay(
-      patch(1, 22, (u, v) => edge(0.025 + u * 0.098, v)),
+      patch(1, 22, (u, v) => raised(edge(0.025 + u * 0.098, v))),
       'Collar binding',
       dark,
     )
@@ -213,10 +211,10 @@ export function tailoring(k: Kit, body: T.Group) {
     const root = new T.CatmullRomCurve3(
       [
         [0.103, -0.328, 0.15],
-        [0.124, -0.263, 0.096],
-        [0.136, -0.232, 0.007],
-        [0.106, -0.222, -0.071],
-        [0, -0.216, -0.111],
+        [0.132, -0.262, 0.085],
+        [0.149, -0.226, -0.02],
+        [0.113, -0.212, -0.126],
+        [0, -0.206, -0.173],
       ].map((p) => new T.Vector3(...p)),
     )
     const hem = new T.CatmullRomCurve3(
@@ -224,9 +222,9 @@ export function tailoring(k: Kit, body: T.Group) {
         [0.105, -0.359, 0.204],
         [0.206, -0.436, 0.222],
         [0.205, -0.351, 0.137],
-        [0.171, -0.293, 0.001],
-        [0.103, -0.27, -0.12],
-        [0, -0.27, -0.143],
+        [0.188, -0.283, -0.02],
+        [0.12, -0.262, -0.173],
+        [0, -0.262, -0.203],
       ].map((p) => new T.Vector3(...p)),
     )
     const flap = (u: number, v: number): Vertex => {
@@ -264,17 +262,17 @@ export function tailoring(k: Kit, body: T.Group) {
       )
     sleeve(
       [
-        [0.262, -0.43, -0.004],
-        [0.322, -0.444, -0.003],
-        [0.372, -0.5, 0],
+        [0.25, -0.47, -0.004],
+        [0.312, -0.468, -0.003],
+        [0.37, -0.51, 0],
         [0.4, -0.585, 0.006],
         [0.421, -0.667, 0.021],
         [0.436, -0.733, 0.039],
         [0.447, -0.788, 0.058],
         [0.449, -0.81, 0.065],
       ],
-      [0.068, 0.101, 0.115, 0.107, 0.096, 0.095, 0.093, 0.078],
-      0.052,
+      [0.05, 0.096, 0.114, 0.111, 0.102, 0.098, 0.094, 0.078],
+      0.034,
     )
     sleeve(
       [
@@ -330,7 +328,7 @@ export function tailoring(k: Kit, body: T.Group) {
     'Breast pocket',
   )
   lay(
-    patch(18, 1, (u, v) => pocket(0.041 + 0.908 * u, 0.051 + 0.026 * v)),
+    patch(18, 1, (u, v) => raised(pocket(0.041 + 0.908 * u, 0.051 + 0.026 * v))),
     'Pocket binding',
     dark,
   )

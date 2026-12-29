@@ -749,7 +749,7 @@ export function shorefront(
   const person = group(shore)
   const figure = standing(k, person, photo)
   const spot = { x: -2.9, z: -12.5 }
-  const scale = 0.7
+  const scale = 0.635
   person.position.set(spot.x, terrain(spot.x, spot.z) + STANDING * scale - 0.01, spot.z)
   person.scale.setScalar(scale)
   person.rotation.y = -0.42

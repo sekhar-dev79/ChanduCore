@@ -140,6 +140,8 @@ export function denim(k: Kit, seat: T.Group) {
   return legs
 }
 
+// Extra length below the knee-high seated pattern.
+export const LEG = 0.28
 // Straight-leg jeans for the standing figure: a shared seat that divides at
 // the crotch, a slight break at the knee and folds stacked over the shoe.
 export function trousers(k: Kit, parent: T.Group) {
@@ -158,14 +160,18 @@ export function trousers(k: Kit, parent: T.Group) {
           front = cos(a)
         // Above the crotch each leg is half of an elliptical pelvis.
         const join = 1 - smooth(v, 0.1, 0.235)
-        const y = -1.03 - 1.385 * v
-        const hip = 0.318 + 0.03 * bell((v - 0.13) / 0.12)
-        const thigh = lerp(0.158, 0.112, smooth(v, 0.2, 0.52))
+        const y = -1.03 - 1.385 * v - LEG * smooth(v, 0.2, 0.92)
+        const hip = 0.318 - 0.024 * (1 - smooth(v, 0.05, 0.115)) + 0.03 * bell((v - 0.13) / 0.12)
+        const thigh = lerp(0.166, 0.118, smooth(v, 0.2, 0.52))
         const calf = 0.012 * bell((v - 0.68) / 0.13) - 0.012 * smooth(v, 0.75, 1)
         const w = thigh + calf,
           center = 0.158 + 0.012 * smooth(v, 0.2, 1) + 0.02 * relaxed * v
         const seat = 0.05 * bell((v - 0.12) / 0.11) * Math.max(0, -front)
-        const depth = lerp(0.198 + seat, w * 1.04, smooth(v, 0.08, 0.36))
+        const depth = lerp(
+          0.198 - 0.022 * (1 - smooth(v, 0.05, 0.115)) + seat,
+          w * 1.04,
+          smooth(v, 0.08, 0.36),
+        )
         const f =
           0.02 * sin(44 * v + 3 * sin(a) + s) * bell((v - 0.93) / 0.08) +
           0.013 * sin(62 * v + 2 * cos(a) - s) * bell((v - 0.53) / 0.09) +
@@ -201,9 +207,9 @@ export function trousers(k: Kit, parent: T.Group) {
     leg.name = 'Denim • standing'
     leg.castShadow = leg.receiveShadow = true
     // Back pocket with a folded hem.
-    k.bevel(parent, s * 0.15, -1.2, -0.199, 0.15, 0.17, 0.014, '#2b405b', [0.05, -s * 0.42, 0])
-    k.bevel(parent, s * 0.15, -1.125, -0.206, 0.152, 0.02, 0.016, '#36506e', [0.05, -s * 0.42, 0])
-    shoes.push(k.group(parent, s * (0.17 + 0.02 * relaxed), -2.41, 0.065, s * 0.16))
+    k.bevel(parent, s * 0.152, -1.2, -0.223, 0.15, 0.17, 0.014, '#2b405b', [0.05, -s * 0.42, 0])
+    k.bevel(parent, s * 0.152, -1.125, -0.224, 0.152, 0.02, 0.016, '#36506e', [0.05, -s * 0.42, 0])
+    shoes.push(k.group(parent, s * (0.17 + 0.02 * relaxed), -2.41 - LEG, 0.065, s * 0.16))
   }
   return shoes
 }

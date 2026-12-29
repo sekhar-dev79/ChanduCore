@@ -7,6 +7,32 @@ export const { sin, cos, PI: pi, exp } = Math
 export const bell = (t: number) => exp(-t * t)
 export const V = (a: Point) => new T.Vector3(...a)
 
+// Smooth curve through measured stations without overshooting between them.
+export function track(points: [number, number][]) {
+  const n = points.length
+  const d = points.slice(1).map((p, i) => (p[1] - points[i][1]) / (p[0] - points[i][0]))
+  const m = points.map((_, i) => {
+    if (i === 0) return d[0]
+    if (i === n - 1) return d[n - 2]
+    return d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])
+  })
+  return (x: number) => {
+    if (x <= points[0][0]) return points[0][1]
+    if (x >= points[n - 1][0]) return points[n - 1][1]
+    let i = 0
+    while (x > points[i + 1][0]) i++
+    const h = points[i + 1][0] - points[i][0],
+      f = (x - points[i][0]) / h,
+      g = 1 - f
+    return (
+      points[i][1] * (1 + 2 * f) * g * g +
+      m[i] * h * f * g * g +
+      points[i + 1][1] * f * f * (3 - 2 * f) -
+      m[i + 1] * h * f * f * g
+    )
+  }
+}
+
 // Parameterised surface, with optional baked contact lighting. Wrap the
 // normals (not the UVs) for a smoothly lit seam on closed sections.
 export function patch(
@@ -85,7 +111,7 @@ export function sweep(points: Point[], radii: number[], aspect = 1, crease = 0, 
       ? (u, v) =>
           0.87 +
           1.9 * crease * fold(2 * pi * u, v) -
-          0.18 * bell((v - 0.9) * 12) -
+          (crease ? 0.18 : 0.03) * bell((v - 0.9) * 12) -
           0.21 * bell(v * 9)
       : undefined,
     true,
